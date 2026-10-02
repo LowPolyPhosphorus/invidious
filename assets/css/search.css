@@ -1,32 +1,67 @@
-#filters-collapse summary {
-	/* This should hide the marker */
-	display: block;
+/* ==========================================================================
+   YouTube Search & Filters Styling
+   ========================================================================== */
 
-	font-size: 1.17em;
-	font-weight: bold;
-	margin: 0 auto 10px auto;
-	cursor: pointer;
+#filters-collapse {
+	margin: 12px 0;
+}
+
+#filters-collapse summary {
+	display: inline-flex !important;
+	align-items: center !important;
+	gap: 8px !important;
+	font-size: 14px !important;
+	font-weight: 500 !important;
+	cursor: pointer !important;
+	padding: 8px 16px !important;
+	border-radius: 18px !important;
+	background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1)) !important;
+	color: var(--yt-spec-text-primary, #f1f1f1) !important;
+	border: 1px solid var(--yt-spec-outline, rgba(255, 255, 255, 0.15)) !important;
+	transition: background-color 0.15s ease !important;
+	list-style: none !important;
+	user-select: none !important;
+}
+
+#filters-collapse summary:hover {
+	background-color: var(--yt-spec-badge-chip-background-hover, rgba(255, 255, 255, 0.2)) !important;
 }
 
 #filters-collapse summary::-webkit-details-marker,
-#filters-collapse summary::marker { display: none; }
+#filters-collapse summary::marker { 
+	display: none !important; 
+}
 
 #filters-collapse summary:before {
-	border-radius: 5px;
-	content: "[ + ]";
-	margin: -2px 10px 0 10px;
-	padding: 1px 0 3px 0;
-	text-align: center;
-	width: 40px;
+	content: "" !important;
+	display: inline-block !important;
+	width: 18px !important;
+	height: 18px !important;
+	background-repeat: no-repeat !important;
+	background-position: center !important;
+	background-size: 18px !important;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f1f1f1'%3E%3Cpath d='M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z'/%3E%3C/svg%3E") !important;
+	padding: 0 !important;
+	margin: 0 !important;
 }
 
-#filters-collapse details[open] > summary:before { content: "[ − ]"; }
+.light-theme #filters-collapse summary:before {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230f0f0f'%3E%3Cpath d='M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z'/%3E%3C/svg%3E") !important;
+}
 
+#filters-collapse details[open] > summary:before { 
+	content: "" !important; 
+}
 
 #filters-box {
-	padding: 10px 20px 20px 10px;
-	margin: 10px 15px;
+	background-color: var(--yt-spec-raised-background, #212121) !important;
+	border: 1px solid var(--yt-spec-outline, rgba(255, 255, 255, 0.12)) !important;
+	border-radius: 12px !important;
+	padding: 20px 24px !important;
+	margin: 16px 0 24px 0 !important;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
 }
+
 #filters-flex {
 	display: flex;
 	flex-wrap: wrap;
@@ -34,8 +69,8 @@
 	align-items: flex-start;
 	align-content: flex-start;
 	justify-content: flex-start;
+	gap: 24px;
 }
-
 
 fieldset, legend {
 	display: contents !important;
@@ -44,78 +79,92 @@ fieldset, legend {
 	padding: 0 !important;
 }
 
-
 .filter-column {
-	display: inline-block;
 	display: inline-flex;
 	width: max-content;
-	min-width: max-content;
-	max-width: 16em;
-	margin: 15px;
-	flex-grow: 2;
+	min-width: 140px;
+	max-width: 18em;
+	margin: 0;
+	flex-grow: 1;
 	flex-basis: auto;
 	flex-direction: column;
 }
-.filter-name, .filter-options {
+
+.filter-name {
 	display: block;
-	padding: 5px 10px;
+	font-size: 13px !important;
+	font-weight: 600 !important;
+	text-transform: uppercase !important;
+	letter-spacing: 0.5px !important;
+	padding: 0 0 10px 0 !important;
+	margin: 0 0 8px 0 !important;
+	border-bottom: 1px solid var(--yt-spec-outline, rgba(255, 255, 255, 0.12)) !important;
+	color: var(--yt-spec-text-secondary, #aaaaaa) !important;
+}
+
+.filter-options {
+	display: block;
+	padding: 0;
 	margin: 0;
 	text-align: start;
 }
 
-.filter-options div { margin: 6px 0; }
-.filter-options div * { vertical-align: middle; }
-.filter-options label { margin: 0 10px; }
+.filter-options div { 
+	margin: 8px 0; 
+	font-size: 14px;
+}
 
+.filter-options div * { 
+	vertical-align: middle; 
+}
+
+.filter-options label { 
+	margin: 0 8px; 
+	cursor: pointer;
+	color: var(--yt-spec-text-primary, #f1f1f1);
+}
 
 #filters-apply {
-	text-align: right; /* IE11 only */
-	text-align: end;   /* Override for compatible browsers */
+	text-align: right;
+	margin-top: 16px;
+}
+
+#filters-apply .pure-button {
+	border-radius: 18px !important;
+	padding: 0 20px !important;
+	height: 36px !important;
+	font-weight: 600 !important;
 }
 
 /* Error message */
-
 .no-results-error {
 	text-align: center;
 	line-height: 180%;
 	font-size: 110%;
-	padding: 15px 15px 125px 15px;
+	padding: 30px 15px 125px 15px;
+	color: var(--yt-spec-text-secondary, #aaaaaa);
 }
 
 /* Responsive rules */
-
 @media only screen and (max-width: 800px) {
-	summary { font-size: 1.30em; }
 	#filters-box {
-		margin: 10px 0 0 0;
-		padding: 0;
+		margin: 12px 0;
+		padding: 16px;
 	}
 	#filters-apply {
 		text-align: center;
-		padding: 15px;
+		padding: 10px 0 0 0;
 	}
 }
-
-/* Light theme */
 
 .light-theme #filters-box {
-	background: #dfdfdf;
+	background-color: #f2f2f2 !important;
+	border-color: rgba(0, 0, 0, 0.1) !important;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
 }
 
-@media (prefers-color-scheme: light) {
-	.no-theme #filters-box {
-		background: #dfdfdf;
-	}
-}
-
-/* Dark theme */
-
-.dark-theme #filters-box {
-	background: #373737;
-}
-
-@media (prefers-color-scheme: dark) {
-	.no-theme #filters-box {
-		background: #373737;
-	}
+.dark-theme #filters-box,
+.no-theme #filters-box {
+	background-color: #212121 !important;
+	border-color: rgba(255, 255, 255, 0.12) !important;
 }

@@ -144,43 +144,47 @@ ul.vjs-menu-content::-webkit-scrollbar {
 
 .video-js .vjs-control-bar,
 .vjs-menu-button-popup .vjs-menu .vjs-menu-content {
-  background-color: rgba(35, 35, 35, 0.75);
+  background-color: rgba(15, 15, 15, 0.85);
+  border-radius: 8px;
 }
 
 .vjs-menu li.vjs-menu-item:focus,
 .vjs-menu li.vjs-menu-item:hover {
-  background-color: rgba(255, 255, 255, 0.75);
-  color: rgba(49, 49, 51, 0.75);
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #f1f1f1;
 }
 
 .vjs-menu li.vjs-selected,
 .vjs-menu li.vjs-selected:focus,
 .vjs-menu li.vjs-selected:hover {
-  background-color: rgba(0, 182, 240, 0.75);
+  background-color: #ff0000;
+  color: #ffffff;
 }
 
 /* Progress Bar */
 .video-js .vjs-slider {
-  background-color: rgba(15, 15, 15, 0.5);
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 .video-js .vjs-load-progress,
 .video-js .vjs-load-progress div {
-  background: rgba(87, 87, 88, 1);
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .video-js .vjs-slider:hover,
 .video-js button:hover {
-  color: rgba(0, 182, 240, 1);
+  color: #ff0000;
 }
 
-.video-js.player-style-invidious .vjs-play-progress {
-  background-color: rgba(0, 182, 240, 1);
+.video-js.player-style-invidious .vjs-play-progress,
+.video-js .vjs-play-progress {
+  background-color: #ff0000 !important;
 }
 
 /* Overlay */
 .video-js .vjs-overlay {
-  background-color: rgba(35, 35, 35, 0.75) !important;
+  background-color: rgba(15, 15, 15, 0.85) !important;
+  border-radius: 8px !important;
 }
 .video-js .vjs-overlay * {
   color: rgba(255, 255, 255, 1) !important;
@@ -195,11 +199,16 @@ ul.vjs-menu-content::-webkit-scrollbar {
 
 /* Big "Play" Button */
 .video-js .vjs-big-play-button {
-  background-color: rgba(35, 35, 35, 0.5);
+  background-color: rgba(255, 0, 0, 0.85) !important;
+  border-radius: 20px !important;
+  border: none !important;
+  color: #ffffff !important;
+  transition: transform 0.2s ease, background-color 0.2s ease !important;
 }
 
 .video-js:hover .vjs-big-play-button {
-  background-color: rgba(35, 35, 35, 0.75);
+  background-color: #ff0000 !important;
+  transform: scale(1.08);
 }
 
 .video-js .vjs-current-time,
