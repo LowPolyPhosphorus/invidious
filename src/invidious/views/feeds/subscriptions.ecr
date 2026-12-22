@@ -23,6 +23,46 @@
     </div>
 </div>
 
+<% if env.get?("personalised").try(&.as(Bool)) %>
+    <div class="feed-note">
+        <i class="icon ion-ios-star"></i>
+        <%= I18n.translate(locale, "feed_personalized") %>
+    </div>
+<% end %>
+
+<% hidden_slop_count = env.get?("hidden_slop_count").try(&.as(Int32)) || 0 %>
+<% viewer = env.get?("user").try(&.as(Invidious::User)) %>
+<% muted_count = viewer.try(&.preferences.muted_channels.size) || 0 %>
+<% flagged_count = viewer.try(&.preferences.ai_flagged_videos.size) || 0 %>
+<% judged_count = muted_count + flagged_count %>
+<% if judged_count > 0 %>
+    <div class="feed-note">
+        <i class="icon ion-ios-eye"></i>
+        <%= I18n.translate(locale, "card_menu_hidden_note", judged_count.to_s) %>
+    </div>
+<% end %>
+
+<% if hidden_slop_count > 0 %>
+    <div class="feed-note">
+        <i class="icon ion-ios-eye"></i>
+        <%= I18n.translate(locale, "feed_hidden_slop_count", hidden_slop_count.to_s) %>
+        &mdash;
+        <a href="/preferences"><%= I18n.translate(locale, "preferences_filter_ai_slop_label") %></a>
+    </div>
+<% end %>
+
+<% unless recommendations.empty? %>
+    <div class="h-box"><hr></div>
+    <h4 class="feed-section-heading">
+        <%= I18n.translate(locale, "feed_recommended_for_you") %>
+    </h4>
+    <div class="pure-g">
+        <% recommendations.each do |item| %>
+            <%= rendered "components/item" %>
+        <% end %>
+    </div>
+<% end %>
+
 <% if CONFIG.enable_user_notifications %>
 
 <center>

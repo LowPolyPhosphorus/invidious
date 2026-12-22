@@ -94,12 +94,22 @@ private module Parsers
       # time for publishing isn't a good idea.
       published = item_contents.dig?("publishedTimeText", "simpleText").try { |t| decode_date(t.as_s) } || Time.local
 
-      # Typically views are stored under a "simpleText" in the "viewCountText". However, for
-      # livestreams and premiered it is stored under a "runs" array: [{"text":123}, {"text": "watching"}]
-      # When view count is disabled the "viewCountText" is not present on InnerTube data.
-      # TODO change default value to nil and typical encoding type to tuple storing type (watchers, views, etc)
-      # and count
-      view_count = item_contents.dig?("viewCountText", "simpleText").try &.as_s.gsub(/\D+/, "").to_i64? || 0_i64
+      # simpleText, a runs array ("1,234" + " watching"), or the short form
+      # ("4M views"). Reading only simpleText left the runs shape at 0 views.
+      view_text = extract_text(item_contents["viewCountText"]?)
+      if view_text.nil? || view_text.empty?
+        view_text = extract_text(item_contents["shortViewCountText"]?)
+      end
+      if (view_text.nil? || view_text.empty?) && (label = item_contents.dig?("accessibility", "accessibilityData", "label").try &.as_s)
+        if found = /(\d[\d,.]*\s*[kKmMbB]?\s*views)/.match(label)
+          view_text = found[0]
+        end
+      end
+      count_text = "0"
+      if text = view_text
+        count_text = text unless text.empty?
+      end
+      view_count = short_text_to_number(count_text)
       description_html = item_contents["descriptionSnippet"]?.try { |t| parse_content(t, video_id) } || ""
 
       # The length information generally exist in "lengthText". However, the info can sometimes
@@ -581,20 +591,23 @@ private module Parsers
           .dig?("timestampText", "simpleText")
           .try { |t| decode_date(t.as_s) } || Time.utc
 
-        # View count
-        view_count_text = video_details_container.dig?("viewCountText", "simpleText")
+        view_count_text = extract_text(video_details_container["viewCountText"]?)
       else
         author = author_fallback.name
         ucid = author_fallback.id
         published = Time.utc
         title = item_contents.dig?("headline", "simpleText").try &.as_s || ""
+        view_count_text = nil.as(String?)
       end
-      # View count
 
-      # View count used to be in the reelWatchEndpoint, but that changed?
-      view_count_text ||= item_contents.dig?("viewCountText", "simpleText")
-
-      view_count = short_text_to_number(view_count_text.try &.as_s || "0")
+      if view_count_text.nil? || view_count_text.empty?
+        view_count_text = extract_text(item_contents["viewCountText"]?)
+      end
+      count_text = "0"
+      if text = view_count_text
+        count_text = text unless text.empty?
+      end
+      view_count = short_text_to_number(count_text)
 
       # Duration
 
@@ -661,15 +674,14 @@ private module Parsers
 
         metadata = item_contents.dig("metadata", "lockupMetadataViewModel")
         title = metadata.dig("title", "content").as_s
-        # Contains the views of the video and the published time of the video.
-        metadata_parts = metadata.dig("metadata", "contentMetadataViewModel", "metadataRows", 0, "metadataParts").try &.as_a
-
-        view_count_text = metadata_parts.try &.find { |item| item["icon"]?.nil? && item.dig?("text", "content").try &.as_s.includes?("views") }
-          .try &.dig("text", "content").as_s
-        published = metadata_parts.try &.find { |item| item["icon"]?.nil? && item.dig?("text", "content").try &.as_s.includes?("ago") }
+        # Views are often on the second metadata row. The first row is the
+        # channel name, which never contains "views", so those cards were 0.
+        metadata_parts = metadata.dig?("metadata", "contentMetadataViewModel", "metadataRows").try &.as_a.try &.flat_map { |row|
+          row["metadataParts"]?.try &.as_a || [] of JSON::Any
+        }
+        published = metadata_parts.try &.find { |item| item.dig?("text", "content").try &.as_s.includes?("ago") }
           .try { |item| decode_date(item.dig("text", "content").as_s) } || Time.local
-
-        view_count = short_text_to_number(view_count_text || "0")
+        view_count = lockup_view_count(metadata)
 
         length = thumbnail_view_model.dig("overlays", 0, "thumbnailBottomOverlayViewModel", "badges", 0, "thumbnailBadgeViewModel", "text").try &.as_s
 

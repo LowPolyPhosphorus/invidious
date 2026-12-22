@@ -94,6 +94,7 @@ module Invidious::Routes::BeforeAll
           ":playlist_ajax",
           ":signout",
           ":subscription_ajax",
+          ":feed_ajax",
           ":token_ajax",
           ":watch_ajax",
         }, HMAC_KEY, 1.week)

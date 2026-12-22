@@ -1,21 +1,72 @@
-<div class="flex-right flexible">
+<%
+  # Card actions on the right of the channel row: open the original video,
+  # then a three-dot menu. Views and the upload date sit on the row below.
+  #
+  # The button is rendered on every card. Signed in, the menu items are the
+  # viewer's own judgements and POST to /feed_ajax; signed out they are links to
+  # sign in, since both actions write to an account. `user` is read off the env
+  # rather than the render scope because not every page that renders cards has
+  # one in scope.
+  viewer = env.get?("user").try(&.as(Invidious::User))
+  signed_in = !viewer.nil?
+  muted = viewer.try(&.preferences.muted_channels.includes?(item.ucid)) || false
+  flagged = viewer.try(&.preferences.ai_flagged_videos.includes?(item.id)) || false
+  has_creator = !item.ucid.to_s.empty?
+  # `current_page` is already url-encoded (see before_all.cr), so it is used as
+  # is: encoding it again would double-escape the path.
+  login_link = "/login?referer=#{env.get?("current_page").try(&.as(String)) || URI.encode_www_form("/")}"
+%>
+<div class="video-card-buttons">
     <div class="icon-buttons">
         <a title="<%=I18n.translate(locale, "videoinfo_watch_on_youTube")%>" rel="noreferrer noopener" href="https://www.youtube.com/watch<%=endpoint_params%>">
             <i class="icon ion-logo-youtube"></i>
         </a>
-        <a title="<%=I18n.translate(locale, "Audio mode")%>" href="/watch<%=endpoint_params%>&listen=1">
-            <i class="icon ion-md-headset"></i>
-        </a>
 
-        <% if env.get("preferences").as(Preferences).automatic_instance_redirect%>
-            <a title="<%=I18n.translate(locale, "Switch Invidious Instance")%>" href="/redirect?referer=%2Fwatch<%=URI.encode_www_form(endpoint_params)%>">
-                <i class="icon ion-md-jet"></i>
-            </a>
-        <% else %>
-            <a title="<%=I18n.translate(locale, "Switch Invidious Instance")%>" href="https://redirect.invidious.io/watch<%=endpoint_params%>">
-                <i class="icon ion-md-jet"></i>
-            </a>
-        <% end %>
+        <button type="button"
+                class="card-menu-button<%= muted || flagged ? " active" : "" %>"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label="<%= I18n.translate(locale, "card_menu_label") %>"
+                data-vid="<%= item.id %>"
+                data-ucid="<%= item.ucid %>"
+                data-author="<%= HTML.escape(item.author) %>"
+                data-muted="<%= muted %>"
+                data-flagged="<%= flagged %>"
+                data-signed-in="<%= signed_in %>">
+            <i class="icon ion-ios-more"></i>
+        </button>
 
+        <div class="card-menu" hidden>
+            <% if signed_in %>
+                <button type="button" class="card-menu-item" data-action="mark_watched">
+                    <i class="icon ion-md-checkmark"></i>
+                    <span><%= I18n.translate(locale, "card_menu_mark_watched") %></span>
+                </button>
+            <% end %>
+
+            <% if signed_in && has_creator %>
+                <button type="button" class="card-menu-item" data-action="<%= muted ? "unmute_channel" : "mute_channel" %>">
+                    <i class="icon <%= muted ? "ion-eye" : "ion-ios-close-outline" %>"></i>
+                    <span><%= I18n.translate(locale, muted ? "card_menu_stop_hiding_creator" : "card_menu_hide_creator") %></span>
+                </button>
+            <% elsif !signed_in %>
+                <a class="card-menu-item" href="<%= login_link %>">
+                    <i class="icon ion-ios-close-outline"></i>
+                    <span><%= I18n.translate(locale, "card_menu_hide_creator") %></span>
+                </a>
+            <% end %>
+
+            <% if signed_in %>
+                <button type="button" class="card-menu-item" data-action="<%= flagged ? "unmark_ai" : "mark_ai" %>">
+                    <i class="icon <%= flagged ? "ion-md-undo" : "ion-ios-alert-outline" %>"></i>
+                    <span><%= I18n.translate(locale, flagged ? "card_menu_unmark_ai" : "card_menu_mark_ai") %></span>
+                </button>
+            <% else %>
+                <a class="card-menu-item" href="<%= login_link %>">
+                    <i class="icon ion-ios-alert-outline"></i>
+                    <span><%= I18n.translate(locale, "card_menu_mark_ai") %></span>
+                </a>
+            <% end %>
+        </div>
     </div>
 </div>

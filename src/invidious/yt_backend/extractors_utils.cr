@@ -15,6 +15,32 @@
 # In order to facilitate calling this function with `#[]?`:
 # A nil will be accepted. Of course, since nil cannot be parsed,
 # another nil will be returned.
+# View counts on a lockup sit in any metadata row, and the first row is often
+# just the channel name. Scanning only that row is why some cards showed 0.
+def lockup_view_count(metadata : JSON::Any) : Int64
+  rows = metadata.dig?("metadata", "contentMetadataViewModel", "metadataRows").try &.as_a
+  return 0_i64 if rows.nil?
+
+  rows.each do |row|
+    parts = row["metadataParts"]?.try &.as_a
+    next if parts.nil?
+
+    parts.each do |part|
+      text = part.dig?("text", "content").try &.as_s
+      next if text.nil? || text.empty?
+
+      lowered = text.downcase
+      next if lowered.includes?("ago") || lowered.includes?("subscriber")
+      next unless lowered.includes?("view") || lowered.includes?("watching") || /\d[\d,.\s]*\s*[kmb]\b/.matches?(lowered)
+
+      count = short_text_to_number(text)
+      return count if count > 0
+    end
+  end
+
+  0_i64
+end
+
 def extract_text(item : JSON::Any?) : String?
   if item.nil?
     return nil

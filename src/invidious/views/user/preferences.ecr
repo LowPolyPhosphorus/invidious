@@ -2,381 +2,634 @@
 <title><%= I18n.translate(locale, "Preferences") %> - Invidious</title>
 <% end %>
 
-<div class="h-box">
-    <form class="pure-form pure-form-aligned" action="/preferences?referer=<%= URI.encode_www_form(referer) %>" method="post">
-        <fieldset>
-            <legend><%= I18n.translate(locale, "preferences_category_player") %></legend>
+<div class="prefs-page">
+    <h1 class="prefs-title"><%= I18n.translate(locale, "Preferences") %></h1>
 
-            <div class="pure-control-group">
-                <label for="video_loop"><%= I18n.translate(locale, "preferences_video_loop_label") %></label>
-                <input name="video_loop" id="video_loop" type="checkbox" <% if preferences.video_loop %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="preload"><%= I18n.translate(locale, "preferences_preload_label") %></label>
-                <input name="preload" id="preload" type="checkbox" <% if preferences.preload %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="autoplay"><%= I18n.translate(locale, "preferences_autoplay_label") %></label>
-                <input name="autoplay" id="autoplay" type="checkbox" <% if preferences.autoplay %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="continue"><%= I18n.translate(locale, "preferences_continue_label") %></label>
-                <input name="continue" id="continue" type="checkbox" <% if preferences.continue %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="continue_autoplay"><%= I18n.translate(locale, "preferences_continue_autoplay_label") %></label>
-                <input name="continue_autoplay" id="continue_autoplay" type="checkbox" <% if preferences.continue_autoplay %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="local"><%= I18n.translate(locale, "preferences_local_label") %></label>
-                <input name="local" id="local" type="checkbox" <% if preferences.local && !CONFIG.disabled?("local") %>checked<% end %> <% if CONFIG.disabled?("local") %>disabled<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="listen"><%= I18n.translate(locale, "preferences_listen_label") %></label>
-                <input name="listen" id="listen" type="checkbox" <% if preferences.listen %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="speed"><%= I18n.translate(locale, "preferences_speed_label") %></label>
-                <select name="speed" id="speed">
-                    <% {2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5, 0.25}.each do |option| %>
-                        <option <% if preferences.speed == option %> selected <% end %>><%= option %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="quality"><%= I18n.translate(locale, "preferences_quality_label") %></label>
-                <select name="quality" id="quality">
-                    <% {"dash", "hd720", "medium", "small"}.each do |option| %>
-                        <% if !(option == "dash" && CONFIG.disabled?("dash")) %>
-                            <option value="<%= option %>" <% if preferences.quality == option %> selected <% end %>><%= I18n.translate(locale, "preferences_quality_option_" + option) %></option>
-                        <% end %>
-                    <% end %>
-                </select>
-            </div>
-
-            <% if !CONFIG.disabled?("dash") %>
-                <div class="pure-control-group">
-                    <label for="quality_dash"><%= I18n.translate(locale, "preferences_quality_dash_label") %></label>
-                    <select name="quality_dash" id="quality_dash">
-                        <% {"auto", "best", "4320p", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p", "144p", "worst"}.each do |option| %>
-                            <option value="<%= option %>" <% if preferences.quality_dash == option %> selected <% end %>><%= I18n.translate(locale, "preferences_quality_dash_option_" + option) %></option>
-                        <% end %>
-                    </select>
-                </div>
-            <% end %>
-
-            <div class="pure-control-group">
-                <label for="volume"><%= I18n.translate(locale, "preferences_volume_label") %></label>
-                <input name="volume" id="volume" data-onrange="update_volume_value" type="range" min="0" max="100" step="5" value="<%= preferences.volume %>">
-                <span class="pure-form-message-inline" id="volume-value"><%= preferences.volume %></span>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="comments[0]"><%= I18n.translate(locale, "preferences_comments_label") %></label>
-                <% preferences.comments.each_with_index do |comments, index| %>
-                    <select name="comments[<%= index %>]" id="comments[<%= index %>]">
-                        <% {"", "youtube", "reddit"}.each do |option| %>
-                            <option value="<%= option %>" <% if preferences.comments[index] == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
-                        <% end %>
-                    </select>
-                <% end %>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="captions[0]"><%= I18n.translate(locale, "preferences_captions_label") %></label>
-                <% preferences.captions.each_with_index do |caption, index| %>
-                    <select class="pure-u-1-6" name="captions[<%= index %>]" id="captions[<%= index %>]">
-                        <% Invidious::Videos::Captions::LANGUAGES.each do |option| %>
-                            <option value="<%= option %>" <% if preferences.captions[index] == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
-                        <% end %>
-                    </select>
-                <% end %>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="related_videos"><%= I18n.translate(locale, "preferences_related_videos_label") %></label>
-                <input name="related_videos" id="related_videos" type="checkbox" <% if preferences.related_videos %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="annotations"><%= I18n.translate(locale, "preferences_annotations_label") %></label>
-                <input name="annotations" id="annotations" type="checkbox" <% if preferences.annotations %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="extend_desc"><%= I18n.translate(locale, "preferences_extend_desc_label") %></label>
-                <input name="extend_desc" id="extend_desc" type="checkbox" <% if preferences.extend_desc %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="vr_mode"><%= I18n.translate(locale, "preferences_vr_mode_label") %></label>
-                <input name="vr_mode" id="vr_mode" type="checkbox" <% if preferences.vr_mode %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="save_player_pos"><%= I18n.translate(locale, "preferences_save_player_pos_label") %></label>
-                <input name="save_player_pos" id="save_player_pos" type="checkbox" <% if preferences.save_player_pos %>checked<% end %>>
-            </div>
-
-            <% if user = env.get?("user").try &.as(User) %>
-                <% playlists = Invidious::Database::Playlists.select_user_created_playlists(user.email) %>
-                <div class="pure-control-group">
-                    <label for="default_playlist"><%= I18n.translate(locale, "preferences_default_playlist") %></label>
-                    <select name="default_playlist" id="default_playlist">
-                        <option value=""><%= I18n.translate(locale, "preferences_default_playlist_none") %></option>
-                        <% playlists.each do |plid, playlist_title| %>
-                            <option value="<%= plid %>" <%= "selected" if user.preferences.default_playlist == plid %>><%= HTML.escape(playlist_title) %></option>
-                        <% end %>
-                    </select>
-                </div>
-            <% end %>
-
-            <legend><%= I18n.translate(locale, "preferences_category_visual") %></legend>
-
-            <div class="pure-control-group">
-                <label for="locale"><%= I18n.translate(locale, "preferences_locale_label") %></label>
-                <select name="locale" id="locale">
-                    <% I18n::LOCALES_LIST.each do |iso_name, full_name| %>
-                        <option value="<%= iso_name %>" <% if preferences.locale == iso_name %> selected <% end %>><%= HTML.escape(full_name) %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="region"><%= I18n.translate(locale, "preferences_region_label") %></label>
-                <select name="region" id="region">
-                    <% I18n::CONTENT_REGIONS.each do |option| %>
-                        <option value="<%= option %>" <% if preferences.region == option %> selected <% end %>><%= option %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="player_style"><%= I18n.translate(locale, "preferences_player_style_label") %></label>
-                <select name="player_style" id="player_style">
-                    <% {"invidious", "youtube"}.each do |option| %>
-                        <option value="<%= option %>" <% if preferences.player_style == option %> selected <% end %>><%= I18n.translate(locale, option) %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="dark_mode"><%= I18n.translate(locale, "preferences_dark_mode_label") %></label>
-                <select name="dark_mode" id="dark_mode">
-                    <% {"", "light", "dark"}.each do |option| %>
-                        <option value="<%= option %>" <% if preferences.dark_mode == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "auto" : option) %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="thin_mode"><%= I18n.translate(locale, "preferences_thin_mode_label") %></label>
-                <input name="thin_mode" id="thin_mode" type="checkbox" <% if preferences.thin_mode %>checked<% end %>>
-            </div>
-
-            <% if env.get?("user") %>
-                <% feed_options = {"", "Popular", "Trending", "Subscriptions", "Playlists"} %>
-            <% else %>
-                <% feed_options = {"", "Popular", "Trending"} %>
-            <% end %>
-
-            <div class="pure-control-group">
-                <label for="default_home"><%= I18n.translate(locale, "preferences_default_home_label") %></label>
-                <select name="default_home" id="default_home">
-                    <% feed_options.each do |option| %>
-                        <option value="<%= option %>" <% if preferences.default_home == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "Search" : option) %></option>
-                    <% end %>
-                </select>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="feed_menu"><%= I18n.translate(locale, "preferences_feed_menu_label") %></label>
-                <% (feed_options.size - 1).times do |index| %>
-                    <select name="feed_menu[<%= index %>]" id="feed_menu[<%= index %>]">
-                        <% feed_options.each do |option| %>
-                            <option value="<%= option %>" <% if preferences.feed_menu[index]? == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "Search" : option) %></option>
-                        <% end %>
-                    </select>
-                <% end %>
-            </div>
+    <div class="prefs-layout">
+        <nav class="prefs-nav" aria-label="<%= I18n.translate(locale, "Preferences") %>">
+            <a href="#prefs-player"><%= I18n.translate(locale, "preferences_category_player") %></a>
+            <a href="#prefs-visual"><%= I18n.translate(locale, "preferences_category_visual") %></a>
+            <a href="#prefs-misc"><%= I18n.translate(locale, "preferences_category_misc") %></a>
+            <a href="#prefs-tracking"><%= I18n.translate(locale, "preferences_category_tracking") %></a>
             <% if env.get? "user" %>
-                <div class="pure-control-group">
-                    <label for="show_nick"><%= I18n.translate(locale, "preferences_show_nick_label") %></label>
-                    <input name="show_nick" id="show_nick" type="checkbox" <% if preferences.show_nick %>checked<% end %>>
-                </div>
+                <a href="#prefs-subscriptions"><%= I18n.translate(locale, "preferences_category_subscription") %></a>
             <% end %>
-
-            <legend><%= I18n.translate(locale, "preferences_category_misc") %></legend>
-
-            <div class="pure-control-group">
-                <label for="automatic_instance_redirect"><%= I18n.translate(locale, "preferences_automatic_instance_redirect_label") %></label>
-                <input name="automatic_instance_redirect" id="automatic_instance_redirect" type="checkbox" <% if preferences.automatic_instance_redirect %>checked<% end %>>
-            </div>
-
-            <div class="pure-control-group">
-                <label for="search_privacy"><%= I18n.translate(locale, "preferences_search_privacy_label") %></label>
-                <input name="search_privacy" id="search_privacy" type="checkbox" <% if preferences.search_privacy %>checked<% end %>>
-                <span class="preference-description"><%= I18n.translate(locale, "preferences_search_privacy_description") %></span>
-            </div>
-
+            <% if env.get?("user") && CONFIG.admins.includes? env.get?("user").as(Invidious::User).email %>
+                <a href="#prefs-admin"><%= I18n.translate(locale, "preferences_category_admin") %></a>
+            <% end %>
             <% if env.get? "user" %>
-                <legend><%= I18n.translate(locale, "preferences_category_subscription") %></legend>
+                <a href="#prefs-data"><%= I18n.translate(locale, "preferences_category_data") %></a>
+            <% end %>
+        </nav>
 
-                <div class="pure-control-group">
-                    <label for="watch_history"><%= I18n.translate(locale, "preferences_watch_history_label") %></label>
-                    <input name="watch_history" id="watch_history" type="checkbox" <% if preferences.watch_history %>checked<% end %>>
+        <form class="prefs-form" action="/preferences?referer=<%= URI.encode_www_form(referer) %>" method="post">
+            <section class="prefs-section" id="prefs-player">
+                <h2><%= I18n.translate(locale, "preferences_category_player") %></h2>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="video_loop"><%= I18n.translate(locale, "preferences_video_loop_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="video_loop" id="video_loop" type="checkbox" <% if preferences.video_loop %>checked<% end %>>
+                    </div>
                 </div>
 
-                <div class="pure-control-group">
-                    <label for="annotations_subscribed"><%= I18n.translate(locale, "preferences_annotations_subscribed_label") %></label>
-                    <input name="annotations_subscribed" id="annotations_subscribed" type="checkbox" <% if preferences.annotations_subscribed %>checked<% end %>>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="preload"><%= I18n.translate(locale, "preferences_preload_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="preload" id="preload" type="checkbox" <% if preferences.preload %>checked<% end %>>
+                    </div>
                 </div>
 
-                <div class="pure-control-group">
-                    <label for="max_results"><%= I18n.translate(locale, "preferences_max_results_label") %></label>
-                    <input name="max_results" id="max_results" type="number" value="<%= preferences.max_results %>">
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="autoplay"><%= I18n.translate(locale, "preferences_autoplay_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="autoplay" id="autoplay" type="checkbox" <% if preferences.autoplay %>checked<% end %>>
+                    </div>
                 </div>
 
-                <div class="pure-control-group">
-                    <label for="sort"><%= I18n.translate(locale, "preferences_sort_label") %></label>
-                    <select name="sort" id="sort">
-                        <% {"published", "published - reverse", "alphabetically", "alphabetically - reverse", "channel name", "channel name - reverse"}.each do |option| %>
-                            <option value="<%= option %>" <% if preferences.sort == option %> selected <% end %>><%= I18n.translate(locale, option) %></option>
-                        <% end %>
-                    </select>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="continue"><%= I18n.translate(locale, "preferences_continue_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="continue" id="continue" type="checkbox" <% if preferences.continue %>checked<% end %>>
+                    </div>
                 </div>
 
-                <div class="pure-control-group">
-                    <% if preferences.unseen_only %>
-                        <label for="latest_only"><%= I18n.translate(locale, "Only show latest unwatched video from channel: ") %></label>
-                    <% else %>
-                        <label for="latest_only"><%= I18n.translate(locale, "Only show latest video from channel: ") %></label>
-                    <% end %>
-                    <input name="latest_only" id="latest_only" type="checkbox" <% if preferences.latest_only %>checked<% end %>>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="continue_autoplay"><%= I18n.translate(locale, "preferences_continue_autoplay_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="continue_autoplay" id="continue_autoplay" type="checkbox" <% if preferences.continue_autoplay %>checked<% end %>>
+                    </div>
                 </div>
 
-                <div class="pure-control-group">
-                    <label for="unseen_only"><%= I18n.translate(locale, "preferences_unseen_only_label") %></label>
-                    <input name="unseen_only" id="unseen_only" type="checkbox" <% if preferences.unseen_only %>checked<% end %>>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="local"><%= I18n.translate(locale, "preferences_local_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="local" id="local" type="checkbox" <% if preferences.local && !CONFIG.disabled?("local") %>checked<% end %> <% if CONFIG.disabled?("local") %>disabled<% end %>>
+                    </div>
                 </div>
 
-                <% if CONFIG.enable_user_notifications %>
-                <div class="pure-control-group">
-                    <label for="notifications_only"><%= I18n.translate(locale, "preferences_notifications_only_label") %></label>
-                    <input name="notifications_only" id="notifications_only" type="checkbox" <% if preferences.notifications_only %>checked<% end %>>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="listen"><%= I18n.translate(locale, "preferences_listen_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="listen" id="listen" type="checkbox" <% if preferences.listen %>checked<% end %>>
+                    </div>
                 </div>
 
-                <% # Web notifications are only supported over HTTPS %>
-                <% if Kemal.config.ssl || CONFIG.https_only %>
-                    <div class="pure-control-group">
-                        <a href="#" data-onclick="notification_requestPermission"><%= I18n.translate(locale, "Enable web notifications") %></a>
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="speed"><%= I18n.translate(locale, "preferences_speed_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="speed" id="speed">
+                            <% {2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5, 0.25}.each do |option| %>
+                                <option <% if preferences.speed == option %> selected <% end %>><%= option %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="quality"><%= I18n.translate(locale, "preferences_quality_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="quality" id="quality">
+                            <% {"dash", "hd720", "medium", "small"}.each do |option| %>
+                                <% if !(option == "dash" && CONFIG.disabled?("dash")) %>
+                                    <option value="<%= option %>" <% if preferences.quality == option %> selected <% end %>><%= I18n.translate(locale, "preferences_quality_option_" + option) %></option>
+                                <% end %>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <% if !CONFIG.disabled?("dash") %>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="quality_dash"><%= I18n.translate(locale, "preferences_quality_dash_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <select name="quality_dash" id="quality_dash">
+                                <% {"auto", "best", "4320p", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p", "144p", "worst"}.each do |option| %>
+                                    <option value="<%= option %>" <% if preferences.quality_dash == option %> selected <% end %>><%= I18n.translate(locale, "preferences_quality_dash_option_" + option) %></option>
+                                <% end %>
+                            </select>
+                        </div>
                     </div>
                 <% end %>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="volume"><%= I18n.translate(locale, "preferences_volume_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input name="volume" id="volume" data-onrange="update_volume_value" type="range" min="0" max="100" step="5" value="<%= preferences.volume %>">
+                        <span id="volume-value"><%= preferences.volume %></span>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="comments[0]"><%= I18n.translate(locale, "preferences_comments_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <% preferences.comments.each_with_index do |comments, index| %>
+                            <select name="comments[<%= index %>]" id="comments[<%= index %>]">
+                                <% {"", "youtube", "reddit"}.each do |option| %>
+                                    <option value="<%= option %>" <% if preferences.comments[index] == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
+                                <% end %>
+                            </select>
+                        <% end %>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="captions[0]"><%= I18n.translate(locale, "preferences_captions_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <% preferences.captions.each_with_index do |caption, index| %>
+                            <select name="captions[<%= index %>]" id="captions[<%= index %>]">
+                                <% Invidious::Videos::Captions::LANGUAGES.each do |option| %>
+                                    <option value="<%= option %>" <% if preferences.captions[index] == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
+                                <% end %>
+                            </select>
+                        <% end %>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="related_videos"><%= I18n.translate(locale, "preferences_related_videos_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="related_videos" id="related_videos" type="checkbox" <% if preferences.related_videos %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="annotations"><%= I18n.translate(locale, "preferences_annotations_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="annotations" id="annotations" type="checkbox" <% if preferences.annotations %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="extend_desc"><%= I18n.translate(locale, "preferences_extend_desc_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="extend_desc" id="extend_desc" type="checkbox" <% if preferences.extend_desc %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="vr_mode"><%= I18n.translate(locale, "preferences_vr_mode_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="vr_mode" id="vr_mode" type="checkbox" <% if preferences.vr_mode %>checked<% end %>>
+                    </div>
+                </div>
+
+                <% if user = env.get?("user").try &.as(User) %>
+                    <% playlists = Invidious::Database::Playlists.select_user_created_playlists(user.email) %>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="default_playlist"><%= I18n.translate(locale, "preferences_default_playlist") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <select name="default_playlist" id="default_playlist">
+                                <option value=""><%= I18n.translate(locale, "preferences_default_playlist_none") %></option>
+                                <% playlists.each do |plid, playlist_title| %>
+                                    <option value="<%= plid %>" <%= "selected" if user.preferences.default_playlist == plid %>><%= HTML.escape(playlist_title) %></option>
+                                <% end %>
+                            </select>
+                        </div>
+                    </div>
                 <% end %>
+            </section>
+
+            <section class="prefs-section" id="prefs-visual">
+                <h2><%= I18n.translate(locale, "preferences_category_visual") %></h2>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="locale"><%= I18n.translate(locale, "preferences_locale_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="locale" id="locale">
+                            <% I18n::LOCALES_LIST.each do |iso_name, full_name| %>
+                                <option value="<%= iso_name %>" <% if preferences.locale == iso_name %> selected <% end %>><%= HTML.escape(full_name) %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="region"><%= I18n.translate(locale, "preferences_region_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="region" id="region">
+                            <% I18n::CONTENT_REGIONS.each do |option| %>
+                                <option value="<%= option %>" <% if preferences.region == option %> selected <% end %>><%= option %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="player_style"><%= I18n.translate(locale, "preferences_player_style_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="player_style" id="player_style">
+                            <% {"invidious", "youtube"}.each do |option| %>
+                                <option value="<%= option %>" <% if preferences.player_style == option %> selected <% end %>><%= I18n.translate(locale, option) %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="dark_mode"><%= I18n.translate(locale, "preferences_dark_mode_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="dark_mode" id="dark_mode">
+                            <% {"", "light", "dark"}.each do |option| %>
+                                <option value="<%= option %>" <% if preferences.dark_mode == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "auto" : option) %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="thin_mode"><%= I18n.translate(locale, "preferences_thin_mode_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="thin_mode" id="thin_mode" type="checkbox" <% if preferences.thin_mode %>checked<% end %>>
+                    </div>
+                </div>
+
+                <% if env.get?("user") %>
+                    <% feed_options = {"", "Recommended", "Popular", "Trending", "Subscriptions", "Playlists"} %>
+                <% else %>
+                    <% feed_options = {"", "Recommended", "Popular", "Trending"} %>
+                <% end %>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="default_home"><%= I18n.translate(locale, "preferences_default_home_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <select name="default_home" id="default_home">
+                            <% feed_options.each do |option| %>
+                                <option value="<%= option %>" <% if preferences.default_home == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "Search" : option) %></option>
+                            <% end %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="feed_menu[0]"><%= I18n.translate(locale, "preferences_feed_menu_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <% (feed_options.size - 1).times do |index| %>
+                            <select name="feed_menu[<%= index %>]" id="feed_menu[<%= index %>]">
+                                <% feed_options.each do |option| %>
+                                    <option value="<%= option %>" <% if preferences.feed_menu[index]? == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "Search" : option) %></option>
+                                <% end %>
+                            </select>
+                        <% end %>
+                    </div>
+                </div>
+
+                <% if env.get? "user" %>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="show_nick"><%= I18n.translate(locale, "preferences_show_nick_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="show_nick" id="show_nick" type="checkbox" <% if preferences.show_nick %>checked<% end %>>
+                        </div>
+                    </div>
+                <% end %>
+            </section>
+
+            <section class="prefs-section" id="prefs-misc">
+                <h2><%= I18n.translate(locale, "preferences_category_misc") %></h2>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="automatic_instance_redirect"><%= I18n.translate(locale, "preferences_automatic_instance_redirect_label") %></label>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="automatic_instance_redirect" id="automatic_instance_redirect" type="checkbox" <% if preferences.automatic_instance_redirect %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="search_privacy"><%= I18n.translate(locale, "preferences_search_privacy_label") %></label>
+                        <span class="preference-description"><%= I18n.translate(locale, "preferences_search_privacy_description") %></span>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="search_privacy" id="search_privacy" type="checkbox" <% if preferences.search_privacy %>checked<% end %>>
+                    </div>
+                </div>
+            </section>
+
+            <section class="prefs-section" id="prefs-tracking">
+                <h2><%= I18n.translate(locale, "preferences_category_tracking") %></h2>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="watch_history"><%= I18n.translate(locale, "preferences_watch_history_label") %></label>
+                        <span class="preference-description"><%= I18n.translate(locale, "preferences_watch_history_description") %></span>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="watch_history" id="watch_history" type="checkbox" <% if preferences.watch_history %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="save_player_pos"><%= I18n.translate(locale, "preferences_save_player_pos_label") %></label>
+                        <span class="preference-description"><%= I18n.translate(locale, "preferences_save_player_pos_description") %></span>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="save_player_pos" id="save_player_pos" type="checkbox" <% if preferences.save_player_pos %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="personalized_feed"><%= I18n.translate(locale, "preferences_personalized_feed_label") %></label>
+                        <span class="preference-description"><%= I18n.translate(locale, "preferences_personalized_feed_description") %></span>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="personalized_feed" id="personalized_feed" type="checkbox" <% if preferences.personalized_feed %>checked<% end %>>
+                    </div>
+                </div>
+
+                <div class="prefs-row">
+                    <div class="prefs-copy">
+                        <label for="recommend_subscriptions"><%= I18n.translate(locale, "preferences_recommend_subscriptions_label") %></label>
+                        <span class="preference-description"><%= I18n.translate(locale, "preferences_recommend_subscriptions_description") %></span>
+                    </div>
+                    <div class="prefs-control">
+                        <input class="prefs-switch" name="recommend_subscriptions" id="recommend_subscriptions" type="checkbox" <% if preferences.recommend_subscriptions %>checked<% end %>>
+                    </div>
+                </div>
+            </section>
+
+            <% if env.get? "user" %>
+                <section class="prefs-section" id="prefs-subscriptions">
+                    <h2><%= I18n.translate(locale, "preferences_category_subscription") %></h2>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="annotations_subscribed"><%= I18n.translate(locale, "preferences_annotations_subscribed_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="annotations_subscribed" id="annotations_subscribed" type="checkbox" <% if preferences.annotations_subscribed %>checked<% end %>>
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="max_results"><%= I18n.translate(locale, "preferences_max_results_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-input-short" name="max_results" id="max_results" type="number" value="<%= preferences.max_results %>">
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="sort"><%= I18n.translate(locale, "preferences_sort_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <select name="sort" id="sort">
+                                <% {"published", "published - reverse", "alphabetically", "alphabetically - reverse", "channel name", "channel name - reverse"}.each do |option| %>
+                                    <option value="<%= option %>" <% if preferences.sort == option %> selected <% end %>><%= I18n.translate(locale, option) %></option>
+                                <% end %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <% if preferences.unseen_only %>
+                                <label for="latest_only"><%= I18n.translate(locale, "Only show latest unwatched video from channel: ") %></label>
+                            <% else %>
+                                <label for="latest_only"><%= I18n.translate(locale, "Only show latest video from channel: ") %></label>
+                            <% end %>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="latest_only" id="latest_only" type="checkbox" <% if preferences.latest_only %>checked<% end %>>
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="unseen_only"><%= I18n.translate(locale, "preferences_unseen_only_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="unseen_only" id="unseen_only" type="checkbox" <% if preferences.unseen_only %>checked<% end %>>
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="filter_ai_slop"><%= I18n.translate(locale, "preferences_filter_ai_slop_label") %></label>
+                            <span class="preference-description"><%= I18n.translate(locale, "preferences_filter_ai_slop_description") %></span>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="filter_ai_slop" id="filter_ai_slop" type="checkbox" <% if preferences.filter_ai_slop %>checked<% end %>>
+                        </div>
+                    </div>
+
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="hide_shorts"><%= I18n.translate(locale, "preferences_hide_shorts_label") %></label>
+                            <span class="preference-description"><%= I18n.translate(locale, "preferences_hide_shorts_description") %></span>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="hide_shorts" id="hide_shorts" type="checkbox" <% if preferences.hide_shorts %>checked<% end %>>
+                        </div>
+                    </div>
+
+                    <% if CONFIG.enable_user_notifications %>
+                        <div class="prefs-row">
+                            <div class="prefs-copy">
+                                <label for="notifications_only"><%= I18n.translate(locale, "preferences_notifications_only_label") %></label>
+                            </div>
+                            <div class="prefs-control">
+                                <input class="prefs-switch" name="notifications_only" id="notifications_only" type="checkbox" <% if preferences.notifications_only %>checked<% end %>>
+                            </div>
+                        </div>
+
+                        <% # Web notifications are only supported over HTTPS %>
+                        <% if Kemal.config.ssl || CONFIG.https_only %>
+                            <div class="prefs-row">
+                                <div class="prefs-copy">
+                                    <a class="prefs-action" href="#" data-onclick="notification_requestPermission"><%= I18n.translate(locale, "Enable web notifications") %></a>
+                                </div>
+                            </div>
+                        <% end %>
+                    <% end %>
+                </section>
             <% end %>
 
             <% if env.get?("user") && CONFIG.admins.includes? env.get?("user").as(Invidious::User).email %>
-                <legend><%= I18n.translate(locale, "preferences_category_admin") %></legend>
+                <section class="prefs-section" id="prefs-admin">
+                    <h2><%= I18n.translate(locale, "preferences_category_admin") %></h2>
 
-                <div class="pure-control-group">
-                    <label for="admin_default_home"><%= I18n.translate(locale, "preferences_default_home_label") %></label>
-                    <select name="admin_default_home" id="admin_default_home">
-                        <% feed_options.each do |option| %>
-                            <option value="<%= option %>" <% if CONFIG.default_user_preferences.default_home == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
-                        <% end %>
-                    </select>
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="admin_default_home"><%= I18n.translate(locale, "preferences_default_home_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <select name="admin_default_home" id="admin_default_home">
+                                <% feed_options.each do |option| %>
+                                    <option value="<%= option %>" <% if CONFIG.default_user_preferences.default_home == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
+                                <% end %>
+                            </select>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="admin_feed_menu"><%= I18n.translate(locale, "preferences_feed_menu_label") %></label>
-                    <% (feed_options.size - 1).times do |index| %>
-                        <select name="admin_feed_menu[<%= index %>]" id="admin_feed_menu[<%= index %>]">
-                            <% feed_options.each do |option| %>
-                                <option value="<%= option %>" <% if CONFIG.default_user_preferences.feed_menu[index]? == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="admin_feed_menu[0]"><%= I18n.translate(locale, "preferences_feed_menu_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <% (feed_options.size - 1).times do |index| %>
+                                <select name="admin_feed_menu[<%= index %>]" id="admin_feed_menu[<%= index %>]">
+                                    <% feed_options.each do |option| %>
+                                        <option value="<%= option %>" <% if CONFIG.default_user_preferences.feed_menu[index]? == option %> selected <% end %>><%= I18n.translate(locale, option.blank? ? "none" : option) %></option>
+                                    <% end %>
+                                </select>
                             <% end %>
-                        </select>
-                    <% end %>
-                </div>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="popular_enabled"><%= I18n.translate(locale, "Popular enabled: ") %></label>
-                    <input name="popular_enabled" id="popular_enabled" type="checkbox" <% if CONFIG.popular_enabled %>checked<% end %>>
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="popular_enabled"><%= I18n.translate(locale, "Popular enabled: ") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="popular_enabled" id="popular_enabled" type="checkbox" <% if CONFIG.popular_enabled %>checked<% end %>>
+                        </div>
+                    </div>
 
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="captcha_enabled"><%= I18n.translate(locale, "CAPTCHA enabled: ") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="captcha_enabled" id="captcha_enabled" type="checkbox" <% if CONFIG.captcha_enabled %>checked<% end %>>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="captcha_enabled"><%= I18n.translate(locale, "CAPTCHA enabled: ") %></label>
-                    <input name="captcha_enabled" id="captcha_enabled" type="checkbox" <% if CONFIG.captcha_enabled %>checked<% end %>>
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="login_enabled"><%= I18n.translate(locale, "Login enabled: ") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="login_enabled" id="login_enabled" type="checkbox" <% if CONFIG.login_enabled %>checked<% end %>>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="login_enabled"><%= I18n.translate(locale, "Login enabled: ") %></label>
-                    <input name="login_enabled" id="login_enabled" type="checkbox" <% if CONFIG.login_enabled %>checked<% end %>>
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="registration_enabled"><%= I18n.translate(locale, "Registration enabled: ") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="registration_enabled" id="registration_enabled" type="checkbox" <% if CONFIG.registration_enabled %>checked<% end %>>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="registration_enabled"><%= I18n.translate(locale, "Registration enabled: ") %></label>
-                    <input name="registration_enabled" id="registration_enabled" type="checkbox" <% if CONFIG.registration_enabled %>checked<% end %>>
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="statistics_enabled"><%= I18n.translate(locale, "Report statistics: ") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-switch" name="statistics_enabled" id="statistics_enabled" type="checkbox" <% if CONFIG.statistics_enabled %>checked<% end %>>
+                        </div>
+                    </div>
 
-                <div class="pure-control-group">
-                    <label for="statistics_enabled"><%= I18n.translate(locale, "Report statistics: ") %></label>
-                    <input name="statistics_enabled" id="statistics_enabled" type="checkbox" <% if CONFIG.statistics_enabled %>checked<% end %>>
-                </div>
-
-                <div class="pure-control-group">
-                    <label for="modified_source_code_url"><%= I18n.translate(locale, "adminprefs_modified_source_code_url_label") %></label>
-                    <input name="modified_source_code_url" id="modified_source_code_url" type="url" value="<%= CONFIG.modified_source_code_url %>">
-                </div>
+                    <div class="prefs-row">
+                        <div class="prefs-copy">
+                            <label for="modified_source_code_url"><%= I18n.translate(locale, "adminprefs_modified_source_code_url_label") %></label>
+                        </div>
+                        <div class="prefs-control">
+                            <input class="prefs-input-wide" name="modified_source_code_url" id="modified_source_code_url" type="url" value="<%= CONFIG.modified_source_code_url %>">
+                        </div>
+                    </div>
+                </section>
             <% end %>
 
             <% if env.get? "user" %>
-                <legend><%= I18n.translate(locale, "preferences_category_data") %></legend>
+                <section class="prefs-section" id="prefs-data">
+                    <h2><%= I18n.translate(locale, "preferences_category_data") %></h2>
 
-                <div class="pure-control-group">
-                    <a href="/clear_watch_history?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Clear watch history") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/change_password?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Change password") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/data_control?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Import/export data") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/subscription_manager"><%= I18n.translate(locale, "Manage subscriptions") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/token_manager"><%= I18n.translate(locale, "Manage tokens") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/feed/playlists"><%= I18n.translate(locale, "View all playlists") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/feed/history"><%= I18n.translate(locale, "Watch history") %></a>
-                </div>
-
-                <div class="pure-control-group">
-                    <a href="/delete_account?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Delete account") %></a>
-                </div>
+                    <a class="prefs-link" href="/clear_watch_history?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Clear watch history") %></a>
+                    <a class="prefs-link" href="/change_password?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Change password") %></a>
+                    <a class="prefs-link" href="/data_control?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Import/export data") %></a>
+                    <a class="prefs-link" href="/subscription_manager"><%= I18n.translate(locale, "Manage subscriptions") %></a>
+                    <a class="prefs-link" href="/token_manager"><%= I18n.translate(locale, "Manage tokens") %></a>
+                    <a class="prefs-link" href="/feed/playlists"><%= I18n.translate(locale, "View all playlists") %></a>
+                    <a class="prefs-link" href="/feed/history"><%= I18n.translate(locale, "Watch history") %></a>
+                    <a class="prefs-link prefs-link-danger" href="/delete_account?referer=<%= URI.encode_www_form(referer) %>"><%= I18n.translate(locale, "Delete account") %></a>
+                </section>
             <% end %>
 
-            <div class="pure-controls">
+            <div class="prefs-save">
                 <button type="submit" class="pure-button pure-button-primary"><%= I18n.translate(locale, "Save preferences") %></button>
             </div>
-        </fieldset>
-    </form>
+        </form>
+    </div>
 </div>
+<script>
+(function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.prefs-nav a'));
+    var items = links.map(function (link) {
+        return { link: link, section: document.getElementById(link.getAttribute('href').slice(1)) };
+    }).filter(function (item) { return item.section; });
+    if (!items.length) return;
+
+    function mark() {
+        var current = items[0];
+        items.forEach(function (item) {
+            if (item.section.getBoundingClientRect().top <= 140) current = item;
+        });
+        items.forEach(function (item) {
+            item.link.classList.toggle('active', item === current);
+        });
+    }
+
+    window.addEventListener('scroll', mark, { passive: true });
+    mark();
+})();
+</script>

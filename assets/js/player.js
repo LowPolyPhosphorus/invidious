@@ -63,6 +63,36 @@ if (CONFIG.videojs.max_goal_buffer_length) {
     videojs.Vhs.MAX_GOAL_BUFFER_LENGTH = CONFIG.videojs.max_goal_buffer_length;
 }
 
+(function () {
+    var Button = videojs.getComponent('Button');
+    var TheaterToggle = videojs.extend(Button, {
+        constructor: function () {
+            Button.apply(this, arguments);
+            this.addClass('vjs-theater-button');
+            var label = 'Theater mode';
+            try {
+                label = this.player().el().getAttribute('data-theater-label') || label;
+            } catch (err) { /* keep the fallback */ }
+            this.controlText(label);
+            var on = document.documentElement.classList.contains('watch-theater');
+            this.el().setAttribute('aria-pressed', on ? 'true' : 'false');
+        },
+        handleClick: function (event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            var on = document.documentElement.classList.toggle('watch-theater');
+            this.el().setAttribute('aria-pressed', on ? 'true' : 'false');
+            try { localStorage.setItem('iv-theater', on ? '1' : '0'); } catch (err) { /* private mode */ }
+            var self = this;
+            self.player().trigger('playerresize');
+            setTimeout(function () { self.player().trigger('playerresize'); }, 60);
+        }
+    });
+    videojs.registerComponent('TheaterToggle', TheaterToggle);
+})();
+
 var player = videojs('player', options);
 
 player.on('error', function () {
@@ -375,8 +405,10 @@ if (video_data.premiere_timestamp && Math.round(new Date() / 1000) < video_data.
 if (video_data.params.save_player_pos) {
     const url = new URL(location);
     const hasTimeParam = url.searchParams.has('t');
-    const rememberedTime = get_video_time();
+    const serverResume = Number(video_data.resume) || 0;
+    const rememberedTime = serverResume > 0 ? serverResume : get_video_time();
     let lastUpdated = 0;
+    let lastPosted = -1;
 
     if(!hasTimeParam) {
       if (rememberedTime >= video_data.length_seconds - 20)
@@ -385,13 +417,46 @@ if (video_data.params.save_player_pos) {
         set_seconds_after_start(rememberedTime);
     }
 
+    function postProgress(position, length, force) {
+        if (!video_data.track_position || !video_data.csrf_token) return;
+        if (length <= 0) return;
+        if (!force && (position < 1 || position - lastPosted < 10)) return;
+        if (position === lastPosted && !force) return;
+        lastPosted = position;
+        var body = 'csrf_token=' + encodeURIComponent(video_data.csrf_token) +
+            '&position=' + encodeURIComponent(position) +
+            '&length=' + encodeURIComponent(length);
+        helpers.xhr('POST', '/watch_ajax?action=save_progress&redirect=false&id=' + encodeURIComponent(video_data.id), {
+            payload: body
+        }, {
+            on200: function () {},
+            onNon200: function () {}
+        });
+    }
+
     player.on('timeupdate', function () {
         const raw = player.currentTime();
         const time = Math.floor(raw);
+        const length = Math.floor(player.duration() || video_data.length_seconds || 0);
 
         if(lastUpdated !== time && raw <= video_data.length_seconds - 15) {
             save_video_time(time);
             lastUpdated = time;
+        }
+        postProgress(time, length, false);
+    });
+
+    player.on('pause', function () {
+        const time = Math.floor(player.currentTime() || 0);
+        const length = Math.floor(player.duration() || video_data.length_seconds || 0);
+        if (time > 0) postProgress(time, length, true);
+    });
+
+    player.on('ended', function () {
+        const length = Math.floor(player.duration() || video_data.length_seconds || 0);
+        if (length > 0) {
+            save_video_time(length);
+            postProgress(length, length, true);
         }
     });
 }
@@ -847,6 +912,18 @@ if (location.pathname.startsWith('/embed/')) {
     var cb = player.getChild('ControlBar');
     cb.addChild(watch_on_invidious_button);
 }
+
+function mountTheaterButton() {
+    if (!document.querySelector('.watch-layout')) return;
+    var bar = player.getChild('controlBar') || player.getChild('ControlBar');
+    if (!bar || bar.getChild('TheaterToggle')) return;
+    var fs = bar.getChild('FullscreenToggle') || bar.getChild('fullscreenToggle');
+    var kids = bar.children();
+    var index = fs ? kids.indexOf(fs) : kids.length;
+    bar.addChild('TheaterToggle', {}, index);
+}
+
+player.ready(mountTheaterButton);
 
 addEventListener('DOMContentLoaded', function () {
     // Save time during redirection on another instance

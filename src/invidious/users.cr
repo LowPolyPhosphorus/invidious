@@ -22,12 +22,19 @@ def create_user(sid, email, password)
   return user, sid
 end
 
-def get_subscription_feed(user, max_results = 40, page = 1)
+def get_subscription_feed(user, max_results = 40, page = 1, slop_enabled = true, personalised_enabled = true)
   limit = max_results.clamp(0, MAX_ITEMS_PER_PAGE)
   offset = (page - 1) * limit
 
   notifications = Invidious::Database::Users.select_notifications(user)
   view_name = "subscriptions_#{sha256(user.email)}"
+
+  # Personalisation re-orders the feed in Ruby, so it has to see more rows than
+  # the page needs. Only the plain chronological branches get a wider pool:
+  # `latest_only` and `notifications_only` already return a bounded set.
+  pool_limit = limit
+  pool_offset = offset
+  poolable = false
 
   if user.preferences.notifications_only && !notifications.empty?
     # Only show notifications
@@ -47,6 +54,10 @@ def get_subscription_feed(user, max_results = 40, page = 1)
       notifications.sort_by!(&.author).reverse!
     else nil # Ignore
     end
+
+    # The viewer explicitly asked for their notifications and nothing else, so
+    # neither ranking nor the slop filter applies here.
+    return {videos, notifications, 0_i32, false}
   else
     if user.preferences.latest_only
       if user.preferences.unseen_only
@@ -67,6 +78,18 @@ def get_subscription_feed(user, max_results = 40, page = 1)
 
       videos.sort_by!(&.published).reverse!
     else
+      # An explicit sort is the viewer telling us what they want, so only the
+      # default chronological view gets re-ranked.
+      rankable = personalised_enabled && user.preferences.sort == "published"
+
+      if rankable
+        pool_limit = Math.min(limit * Invidious::FeedRanker::CANDIDATE_POOL_FACTOR, MAX_ITEMS_PER_PAGE)
+        pool_offset = 0
+        poolable = true
+      end
+
+      filter_clause = ""
+
       if user.preferences.unseen_only
         # Only show unwatched
 
@@ -75,12 +98,11 @@ def get_subscription_feed(user, max_results = 40, page = 1)
         else
           values = "VALUES #{user.watched.map { |id| %(('#{id}')) }.join(",")}"
         end
-        videos = PG_DB.query_all("SELECT * FROM #{view_name} WHERE NOT id = ANY (#{values}) ORDER BY published DESC LIMIT $1 OFFSET $2", limit, offset, as: ChannelVideo)
-      else
-        # Sort subscriptions as normal
 
-        videos = PG_DB.query_all("SELECT * FROM #{view_name} ORDER BY published DESC LIMIT $1 OFFSET $2", limit, offset, as: ChannelVideo)
+        filter_clause = "WHERE NOT id = ANY (#{values})"
       end
+
+      videos = PG_DB.query_all("SELECT * FROM #{view_name} #{filter_clause} ORDER BY published DESC LIMIT $1 OFFSET $2", pool_limit, pool_offset, as: ChannelVideo)
     end
 
     case user.preferences.sort
@@ -102,5 +124,50 @@ def get_subscription_feed(user, max_results = 40, page = 1)
     videos = videos - notifications
   end
 
-  return videos, notifications
+  hidden = [] of ChannelVideo
+  personalised = false
+
+  # Viewer judgements from the card menu always apply, in either ranking mode:
+  # a muted creator and a personally-flagged video are not wanted in the feed at
+  # all, which is a stronger statement than any scoring preference.
+  muted = user.preferences.muted_channels.to_h { |ucid| {ucid, true} }
+  flagged = user.preferences.ai_flagged_videos.to_h { |vid| {vid, true} }
+
+  unless muted.empty?
+    videos.reject! { |video| muted[video.ucid]? }
+    notifications.reject! { |video| muted[video.ucid]? }
+  end
+
+  unless flagged.empty?
+    videos.reject! { |video| flagged[video.id]? }
+    notifications.reject! { |video| flagged[video.id]? }
+  end
+
+  finished = user.preferences.finished_ids
+  unless finished.empty?
+    videos.reject! { |video| finished[video.id]? }
+    notifications.reject! { |video| finished[video.id]? }
+  end
+
+  if user.preferences.hide_shorts
+    videos.reject! { |video| Invidious::FeedRanker.short_video?(video) }
+    notifications.reject! { |video| Invidious::FeedRanker.short_video?(video) }
+  end
+
+  if slop_enabled
+    verdict = Invidious::FeedRanker.filter_ai_slop(videos)
+    videos = verdict.kept
+    hidden = verdict.hidden
+  end
+
+  if poolable && user.preferences.watch_history
+    videos = Invidious::FeedRanker.personalize(videos, Invidious::FeedRanker.profile_for(user))
+    personalised = true
+
+    # Slice the re-ranked pool down to this page. Notifications were pulled out
+    # above, so only the page window needs trimming.
+    videos = videos[offset, limit] || [] of ChannelVideo
+  end
+
+  {videos, notifications, hidden.size, personalised}
 end

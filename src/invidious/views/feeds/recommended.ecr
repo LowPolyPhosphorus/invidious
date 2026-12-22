@@ -1,0 +1,14 @@
+<% content_for "header" do %>
+<meta name="description" content="<%= I18n.translate(locale, "An alternative front-end to YouTube") %>">
+<title><%= I18n.translate(locale, "Recommended") %> - Invidious</title>
+<% end %>
+
+<%= rendered "components/feed_menu" %>
+
+<div class="pure-g">
+<% trending.each do |item| %>
+    <%= rendered "components/item" %>
+<% end %>
+</div>
+
+<script src="/js/watched_indicator.js"></script>

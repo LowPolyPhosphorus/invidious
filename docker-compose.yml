@@ -6,9 +6,12 @@ services:
       dockerfile: docker/Dockerfile
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:3000"
+      - "0.0.0.0:3000:3000"
     volumes:
-      - ./assets:/invidious/assets
+      # Personal feed roster. Read straight from the working copy, so editing
+      # it only needs a page reload — no rebuild. Gitignored, so this line is
+      # inert on a fresh clone: the app falls back to its built-in roster.
+      - ./curated-creators.txt:/invidious/curated-creators.txt:ro
     depends_on:
       invidious-db:
         condition: service_healthy
@@ -25,6 +28,8 @@ services:
           port: 5432
         check_tables: true
         hmac_key: "IGrp3x51kTSnbhN0wCRALU7OFfW8y9lX"
+        default_user_preferences:
+          default_home: Trending
         invidious_companion:
           - private_url: "http://companion:8282/companion"
         invidious_companion_key: "eKbNVQZfMjsdHqtr"

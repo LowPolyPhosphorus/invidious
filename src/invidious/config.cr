@@ -51,10 +51,24 @@ struct ConfigPreferences
   property volume : Int32 = 100
   property vr_mode : Bool = true
   property show_nick : Bool = true
-  property save_player_pos : Bool = false
+  property save_player_pos : Bool = true
+  property recommend_subscriptions : Bool = true
   @[YAML::Field(ignore: true)]
   property default_playlist : String? = nil
   property search_privacy : Bool = false
+  property personalized_feed : Bool = true
+  property filter_ai_slop : Bool = true
+  property hide_shorts : Bool = false
+
+  # Per-viewer feed judgements, managed from the video card menu rather than
+  # from config. Listed here so `Preferences.to_tuple` has a matching key.
+  property muted_channels : Array(String) = [] of String
+  property ai_flagged_videos : Array(String) = [] of String
+
+  # Resume points live on the account, not in config.yml. Present so
+  # `Preferences.new` can take this tuple.
+  @[YAML::Field(ignore: true)]
+  property playback : Hash(String, PlaybackPoint) = {} of String => PlaybackPoint
 
   def to_tuple
     {% begin %}

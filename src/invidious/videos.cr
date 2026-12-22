@@ -300,6 +300,24 @@ struct Video
   predicate_bool upcoming, isUpcoming
 end
 
+# Keep enough of a watched video to render it on the history page later.
+# The `videos` cache expires within hours. `channel_videos` does not.
+def record_watch_snapshot(video : Video)
+  row = ChannelVideo.new({
+    id:                 video.id,
+    title:              video.title,
+    published:          video.published,
+    updated:            Time.utc,
+    ucid:               video.ucid,
+    author:             video.author,
+    length_seconds:     video.length_seconds,
+    live_now:           video.live_now,
+    premiere_timestamp: video.premiere_timestamp,
+    views:              video.views,
+  })
+  Invidious::Database::ChannelVideos.insert(row, with_premiere_timestamp: true)
+end
+
 def get_video(id, refresh = true, region = nil, force_refresh = false)
   if (video = Invidious::Database::Videos.select(id)) && !region
     # If record was last updated over 10 minutes ago, or video has since premiered,

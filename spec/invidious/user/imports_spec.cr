@@ -48,4 +48,71 @@ Spectator.describe Invidious::User::Import do
       "UCZ5XnGb-3t7jCkXdawN2tkA",
     ).in_order
   end
+
+  it "extracts channel IDs when the CSV column contains a URL" do
+    csv = <<-CSV
+    Channel Id,Channel URL,Channel Title
+    http://www.youtube.com/channel/UC0hHW5Y08ggq-9kbrGgWj0A,http://www.youtube.com/channel/UC0hHW5Y08ggq-9kbrGgWj0A,Matias Marolla
+    CSV
+
+    subscriptions = Invidious::User::Import.parse_subscription_export_csv(csv)
+    expect(subscriptions).to eq(["UC0hHW5Y08ggq-9kbrGgWj0A"])
+  end
+
+  it "parses watch history HTML and skips YouTube Music" do
+    watched = Invidious::User::Import.parse_watch_history_html(watch_history_html_sample)
+
+    expect(watched).to eq(["dQw4w9WgXcQ", "6T7DV872ZmI", "_ZUqEla8nko"])
+  end
 end
+
+def watch_history_html_sample
+  return <<-HTML
+  <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+    <div class="mdl-grid">
+      <div class="header-cell mdl-cell mdl-cell--12-col"><p>YouTube<br></p></div>
+      <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+        Watched <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Never Gonna Give You Up</a><br>
+        <a href="https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw">Rick Astley</a><br>
+        Jan 1, 2024, 12:00:00 PM
+      </div>
+    </div>
+  </div>
+  <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+    <div class="mdl-grid">
+      <div class="header-cell mdl-cell mdl-cell--12-col"><p>YouTube Music<br></p></div>
+      <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+        Watched <a href="https://music.youtube.com/watch?v=9bZkp7q19f0">Gangnam Style</a><br>
+        Jan 2, 2024, 12:00:00 PM
+      </div>
+    </div>
+  </div>
+  <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+    <div class="mdl-grid">
+      <div class="header-cell mdl-cell mdl-cell--12-col"><p>YouTube<br></p></div>
+      <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+        Watched https://www.youtube.com/watch?v=6T7DV872ZmI<br>
+        Dec 19, 2026, 8:04:43 PM MST
+      </div>
+    </div>
+  </div>
+  <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+    <div class="mdl-grid">
+      <div class="header-cell mdl-cell mdl-cell--12-col"><p>YouTube<br></p></div>
+      <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+        Watched <a href="https://www.youtube.com/shorts/_ZUqEla8nko">Guess The Flag</a><br>
+        Jan 3, 2024, 12:00:00 PM
+      </div>
+    </div>
+  </div>
+  <div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp">
+    <div class="mdl-grid">
+      <div class="header-cell mdl-cell mdl-cell--12-col"><p>YouTube<br></p></div>
+      <div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">
+        Watched a video that has been removed
+      </div>
+    </div>
+  </div>
+  HTML
+end
+

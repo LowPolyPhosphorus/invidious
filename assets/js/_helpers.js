@@ -2,6 +2,25 @@
 // Contains only auxiliary methods
 // May be included and executed unlimited number of times without any consequences
 
+// Hide the sidebar before first paint on a phone. sidebar.js removes this
+// once it has applied the saved open/closed choice.
+// Watch pages also get watch-boot here. The markup used to add it with an
+// inline script, which the site's script-src 'self' policy blocks, so the
+// overlay rules never applied and the rail kept padding the page over.
+(function () {
+    var onWatch = location.pathname === '/watch';
+    if (onWatch) document.documentElement.classList.add('watch-boot');
+    try {
+        var narrow = window.matchMedia('(max-width: 768px)').matches;
+        if (narrow && localStorage.getItem('iv-sidebar-collapsed') !== '0') {
+            document.documentElement.classList.add('sidebar-boot-closed');
+        }
+        if (onWatch && localStorage.getItem('iv-theater') === '1') {
+            document.documentElement.classList.add('watch-theater');
+        }
+    } catch (e) { /* private mode */ }
+})();
+
 // Polyfills for IE11
 Array.prototype.find = Array.prototype.find || function (condition) {
     return this.filter(condition)[0];

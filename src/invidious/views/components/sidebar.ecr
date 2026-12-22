@@ -1,0 +1,131 @@
+<%
+    user = env.get?("user").try(&.as(Invidious::User))
+    sidebar_subscriptions = [] of InvidiousChannel
+
+    if user
+        # Only show channels already cached in the database: resolving a missing
+        # one would hit the network on every page render, and the upstream
+        # lookup frequently fails (see toggle_subscription).
+        begin
+            sidebar_subscriptions = Invidious::Database::Channels.select(user.as(Invidious::User).subscriptions)
+            sidebar_subscriptions.sort_by!(&.author.downcase)
+        rescue
+            sidebar_subscriptions = [] of InvidiousChannel
+        end
+    end
+
+    # Build a map of cached channels for quick lookup
+    cached_channels = {} of String => InvidiousChannel
+    sidebar_subscriptions.each do |ch|
+        cached_channels[ch.id] = ch
+    end
+
+    # All subscribed channel IDs, alphabetical by the name we can show.
+    # Unknown channels sort after named ones so the first six stay stable.
+    all_subscription_ids = [] of String
+    if user
+        all_subscription_ids = user.as(Invidious::User).subscriptions.sort_by do |ucid|
+            author = cached_channels[ucid]?.try(&.author).to_s
+            if author.empty?
+                {1, ucid.downcase}
+            else
+                {0, author.downcase}
+            end
+        end
+    end
+
+    # `current_page` is stored url-encoded (see before_all.cr), so it must be
+    # decoded before comparing it against a plain path.
+    current_path = URI.decode(env.get("current_page").as(String).split("?").first)
+    selected = ->(path : String) { current_path == path ? " selected" : "" }
+%>
+
+<nav class="app-sidebar" id="app-sidebar" aria-label="Main">
+
+    <div class="sidebar-section">
+        <a class="sidebar-item<%= (current_path == "/" || current_path == "/feed/recommended") ? " selected" : "" %>" href="/">
+            <span class="sidebar-icon"><i class="icon ion-ios-home"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "Home") %></span>
+        </a>
+        <a class="sidebar-item<%= selected.call("/feed/trending") %>" href="/feed/trending">
+            <span class="sidebar-icon"><i class="icon ion-ios-compass"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "Trending") %></span>
+        </a>
+    </div>
+
+    <% if user %>
+        <div class="sidebar-section">
+            <h3 class="sidebar-heading"><%= I18n.translate(locale, "You") %></h3>
+            <a class="sidebar-item<%= selected.call("/feed/history") %>" href="/feed/history">
+                <span class="sidebar-icon"><i class="icon ion-ios-time"></i></span>
+                <span class="sidebar-label"><%= I18n.translate(locale, "History") %></span>
+            </a>
+            <a class="sidebar-item<%= selected.call("/subscription_manager") %>" href="/subscription_manager">
+                <span class="sidebar-icon"><i class="icon ion-ios-list"></i></span>
+                <span class="sidebar-label"><%= I18n.translate(locale, "Manage subscriptions") %></span>
+            </a>
+            <a class="sidebar-item<%= selected.call("/feed/playlists") %>" href="/feed/playlists">
+                <span class="sidebar-icon"><i class="icon ion-ios-play"></i></span>
+                <span class="sidebar-label"><%= I18n.translate(locale, "Playlists") %></span>
+            </a>
+        </div>
+
+        <div class="sidebar-section" id="sidebar-subscriptions-section">
+            <h3 class="sidebar-heading"><%= I18n.translate(locale, "Subscriptions") %></h3>
+
+            <div class="sidebar-item-list" id="sidebar-subscriptions"<%= all_subscription_ids.size > 6 ? " data-collapsed=\"6\"" : "" %>>
+                <% if all_subscription_ids.empty? %>
+                    <p class="sidebar-empty" id="sidebar-subscriptions-empty">
+                        <%= I18n.translate(locale, "You have no subscriptions.") %>
+                    </p>
+                <% end %>
+
+                <% all_subscription_ids.each_with_index do |ucid, i| %>
+                    <%
+                        cached = cached_channels[ucid]?
+                        display_name = cached.try(&.author) || "Channel #{ucid[2..9] || ucid}"
+                        avatar_char = cached.try(&.author).try(&.to_s).try(&.[0]) || ucid[2]? || '?'
+                    %>
+                    <a class="sidebar-item sidebar-channel<%= i >= 6 ? " sidebar-overflow" : "" %>" data-ucid="<%= ucid %>" href="/channel/<%= ucid %>">
+                        <span class="sidebar-avatar">
+                            <img class="sidebar-avatar-img" alt="" hidden>
+                            <span class="sidebar-avatar-fallback"><%= avatar_char %></span>
+                        </span>
+                        <span class="sidebar-label"><%= display_name %></span>
+                    </a>
+                <% end %>
+            </div>
+
+            <% if all_subscription_ids.size > 6 %>
+                <button type="button" class="sidebar-showmore" id="sidebar-showmore" aria-expanded="false"
+                    data-label-more="<%= HTML.escape(I18n.translate(locale, "Show more")) %>"
+                    data-label-less="<%= HTML.escape(I18n.translate(locale, "Show less")) %>">
+                    <span class="sidebar-showmore-label"><%= I18n.translate(locale, "Show more") %></span>
+                    <i class="icon ion-ios-arrow-down"></i>
+                </button>
+            <% end %>
+        </div>
+    <% end %>
+
+    <div class="sidebar-section">
+        <h3 class="sidebar-heading"><%= I18n.translate(locale, "More") %></h3>
+        <a class="sidebar-item<%= selected.call("/preferences") %>" href="/preferences">
+            <span class="sidebar-icon"><i class="icon ion-ios-gear"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "Preferences") %></span>
+        </a>
+        <a class="sidebar-item" href="https://github.com/iv-org/invidious" rel="noopener noreferrer" target="_blank">
+            <span class="sidebar-icon"><i class="icon ion-logo-github"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "footer_source_code") %></span>
+        </a>
+        <a class="sidebar-item" href="/privacy">
+            <span class="sidebar-icon"><i class="icon ion-ios-information"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "View privacy policy.") %></span>
+        </a>
+        <a class="sidebar-item" href="/licenses">
+            <span class="sidebar-icon"><i class="icon ion-ios-paper"></i></span>
+            <span class="sidebar-label"><%= I18n.translate(locale, "View JavaScript license information.") %></span>
+        </a>
+    </div>
+</nav>
+
+<script src="/js/sidebar.js?v=<%= ASSET_COMMIT %>"></script>

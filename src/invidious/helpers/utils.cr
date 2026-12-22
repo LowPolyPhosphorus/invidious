@@ -166,17 +166,28 @@ def number_with_separator(number)
   number.to_s.reverse.gsub(/(\d{3})(?=\d)/, "\\1,").reverse
 end
 
+# "4M views", "1.2K watching", and "1,234,567 views" all need to become a
+# count. A comma is a thousands separator when there is no K/M/B suffix, and
+# a decimal separator when there is ("1,2M").
 def short_text_to_number(short_text : String) : Int64
-  matches = /(?<number>\d+(\.\d+)?)\s?(?<suffix>[mMkKbB]?)/.match(short_text)
-  number = matches.try &.["number"].to_f || 0.0
+  cleaned = short_text.gsub(/\bviews?\b|\bwatching\b/i, " ")
 
-  case matches.try &.["suffix"].downcase
-  when "k" then number *= 1_000
-  when "m" then number *= 1_000_000
-  when "b" then number *= 1_000_000_000
+  if match = /(?<number>\d+(?:[.,]\d+)?)\s*(?<suffix>[kKmMbB])\b/.match(cleaned)
+    number = match["number"].gsub(',', '.').to_f
+
+    case match["suffix"].downcase
+    when "k" then number *= 1_000
+    when "m" then number *= 1_000_000
+    when "b" then number *= 1_000_000_000
+    end
+
+    return number.to_i64
   end
 
-  return number.to_i64
+  digits = cleaned.gsub(/\D/, "")
+  return 0_i64 if digits.empty?
+
+  digits.to_i64
 rescue ex
   return 0_i64
 end

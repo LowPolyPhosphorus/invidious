@@ -1,0 +1,59 @@
+<%
+  # Same three-dot actions as a feed card. `rv` is a related-video hash on the
+  # watch page; card_menu.js reads the data attributes and the menu classes.
+  suggest_id = rv["id"]
+  suggest_ucid = rv["ucid"]? || ""
+  suggest_author = rv["author"]? || ""
+  suggest_signed_in = !user.nil?
+  suggest_muted = user.try(&.preferences.muted_channels.includes?(suggest_ucid)) || false
+  suggest_flagged = user.try(&.preferences.ai_flagged_videos.includes?(suggest_id)) || false
+  suggest_has_creator = !suggest_ucid.empty?
+  suggest_login = "/login?referer=#{env.get?("current_page").try(&.as(String)) || URI.encode_www_form("/")}"
+%>
+<div class="video-card-buttons">
+    <div class="icon-buttons">
+        <button type="button"
+                class="card-menu-button<%= suggest_muted || suggest_flagged ? " active" : "" %>"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label="<%= I18n.translate(locale, "card_menu_label") %>"
+                data-vid="<%= suggest_id %>"
+                data-ucid="<%= suggest_ucid %>"
+                data-author="<%= suggest_author %>"
+                data-muted="<%= suggest_muted %>"
+                data-flagged="<%= suggest_flagged %>"
+                data-signed-in="<%= suggest_signed_in %>">
+            <i class="icon ion-ios-more"></i>
+        </button>
+        <div class="card-menu" hidden>
+            <% if suggest_signed_in %>
+                <button type="button" class="card-menu-item" data-action="mark_watched">
+                    <i class="icon ion-md-checkmark"></i>
+                    <span><%= I18n.translate(locale, "card_menu_mark_watched") %></span>
+                </button>
+            <% end %>
+            <% if suggest_signed_in && suggest_has_creator %>
+                <button type="button" class="card-menu-item" data-action="<%= suggest_muted ? "unmute_channel" : "mute_channel" %>">
+                    <i class="icon <%= suggest_muted ? "ion-eye" : "ion-ios-close-outline" %>"></i>
+                    <span><%= I18n.translate(locale, suggest_muted ? "card_menu_stop_hiding_creator" : "card_menu_hide_creator") %></span>
+                </button>
+            <% elsif !suggest_signed_in %>
+                <a class="card-menu-item" href="<%= suggest_login %>">
+                    <i class="icon ion-ios-close-outline"></i>
+                    <span><%= I18n.translate(locale, "card_menu_hide_creator") %></span>
+                </a>
+            <% end %>
+            <% if suggest_signed_in %>
+                <button type="button" class="card-menu-item" data-action="<%= suggest_flagged ? "unmark_ai" : "mark_ai" %>">
+                    <i class="icon <%= suggest_flagged ? "ion-md-undo" : "ion-ios-alert-outline" %>"></i>
+                    <span><%= I18n.translate(locale, suggest_flagged ? "card_menu_unmark_ai" : "card_menu_mark_ai") %></span>
+                </button>
+            <% else %>
+                <a class="card-menu-item" href="<%= suggest_login %>">
+                    <i class="icon ion-ios-alert-outline"></i>
+                    <span><%= I18n.translate(locale, "card_menu_mark_ai") %></span>
+                </a>
+            <% end %>
+        </div>
+    </div>
+</div>

@@ -24,6 +24,14 @@ struct Invidious::User
         channel_id = row[0].strip
 
         next if channel_id.empty?
+
+        # Depending on the export the first column can hold either the bare
+        # channel ID or a channel URL, so extract the ID when there is one.
+        if match = channel_id.match(/(UC[a-zA-Z0-9_-]{22})/)
+          channel_id = match[1]
+        end
+        next unless channel_id.matches?(/\AUC[a-zA-Z0-9_-]{22}\z/)
+
         subscriptions << channel_id
       end
 
@@ -181,9 +189,15 @@ struct Invidious::User
           channel["xmlUrl"].match!(/UC[a-zA-Z0-9_-]{22}/)[0]
         end
       elsif extension == "json" || type == "application/json"
-        subscriptions = JSON.parse(body)
-        user.subscriptions += subscriptions.as_a.compact_map do |entry|
-          entry["snippet"]["resourceId"]["channelId"].as_s
+        data = JSON.parse(body)
+        # Google Takeout exports an array of YouTube API subscription
+        # resources, but wrapped objects and bare channel IDs also exist.
+        entries = data.as_a? || data["subscriptions"]?.try(&.as_a?) || [] of JSON::Any
+        user.subscriptions += entries.compact_map do |entry|
+          channel_id = entry.dig?("snippet", "resourceId", "channelId")
+          channel_id ||= entry.dig?("snippet", "channelId")
+          channel_id ||= entry["channelId"]?
+          channel_id.try(&.as_s?)
         end
       elsif extension == "csv" || type == "text/csv"
         subscriptions = parse_subscription_export_csv(body)
@@ -222,7 +236,10 @@ struct Invidious::User
       if extension == "json" || type == "application/json"
         data = JSON.parse(body)
         watched = data.as_a.compact_map do |item|
+          # YouTube Music plays share the same file as video watches.
+          next if item["header"]?.try(&.as_s?) == "YouTube Music"
           next unless url = item["titleUrl"]?
+          next if url.as_s.includes?("music.youtube.com")
           next unless match = url.as_s.match(/\?v=(?<video_id>[a-zA-Z0-9_-]+)$/)
           match["video_id"]
         end
@@ -231,9 +248,30 @@ struct Invidious::User
         user.watched.uniq!
         Invidious::Database::Users.update_watch_history(user)
         return true
+      elsif extension == "html" || extension == "htm" || type == "text/html"
+        watched = parse_watch_history_html(body)
+        watched.reverse! # YouTube have newest first
+        user.watched += watched
+        user.watched.uniq!
+        Invidious::Database::Users.update_watch_history(user)
+        return true
       else
         return false
       end
+    end
+
+    # Extract the watched video IDs from a Google Takeout `watch-history.html`
+    # file. Takeout writes the video URL either as a link or as plain text, and
+    # uses /shorts/ for Shorts. YouTube Music plays point at
+    # music.youtube.com and are skipped.
+    def parse_watch_history_html(html : String)
+      watched = Array(String).new
+
+      html.scan(%r{https?://(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^"<\s]*?[?&](?:amp;)?)?v=|shorts/)([a-zA-Z0-9_-]{11})}) do |match|
+        watched << match[1]
+      end
+
+      return watched
     end
 
     # -------------------

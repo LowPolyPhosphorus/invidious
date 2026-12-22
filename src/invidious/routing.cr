@@ -78,7 +78,9 @@ module Invidious::Routing
     get "/token_manager", Routes::Account, :token_manager
     post "/token_ajax", Routes::Account, :token_ajax
     post "/subscription_ajax", Routes::Subscriptions, :toggle_subscription
+    post "/feed_ajax", Routes::Subscriptions, :feed_action
     get "/subscription_manager", Routes::Subscriptions, :subscription_manager
+    get "/subscriptions", Routes::Subscriptions, :subscription_manager
   end
 
   def register_iv_playlist_routes
@@ -98,6 +100,7 @@ module Invidious::Routing
     get "/view_all_playlists", Routes::Feeds, :view_all_playlists_redirect
     get "/feed/playlists", Routes::Feeds, :playlists
     get "/feed/popular", Routes::Feeds, :popular
+    get "/feed/recommended", Routes::Feeds, :recommended
     get "/feed/trending", Routes::Feeds, :trending
     get "/feed/subscriptions", Routes::Feeds, :subscriptions
     get "/feed/history", Routes::Feeds, :history
@@ -257,6 +260,7 @@ module Invidious::Routing
       get "/api/v1/popular", {{namespace}}::Feeds, :popular
 
       # Channels
+      get "/api/v1/channels/:ucid/avatar", {{namespace}}::Channels, :avatar
       get "/api/v1/channels/:ucid", {{namespace}}::Channels, :home
       get "/api/v1/channels/:ucid/latest", {{namespace}}::Channels, :latest
       get "/api/v1/channels/:ucid/videos", {{namespace}}::Channels, :videos

@@ -532,6 +532,19 @@ module Invidious::Routes::API::V1::Channels
     end
   end
 
+  def self.avatar(env)
+    env.response.content_type = "application/json"
+    ucid = env.params.url["ucid"]
+    avatar = Invidious::ChannelAvatars.fetch(ucid)
+
+    if avatar.nil?
+      env.response.status_code = 404
+      return {"author" => "", "thumbnail" => ""}.to_json
+    end
+
+    {"author" => avatar.author, "thumbnail" => avatar.thumbnail}.to_json
+  end
+
   # 301 redirect from /api/v1/channels/comments/:ucid
   # and /api/v1/channels/:ucid/comments to new /api/v1/channels/:ucid/community and
   # corresponding equivalent URL structure of the other one.

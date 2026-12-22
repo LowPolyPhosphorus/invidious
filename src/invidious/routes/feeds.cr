@@ -1,6 +1,10 @@
 {% skip_file if flag?(:api_only) %}
 
 module Invidious::Routes::Feeds
+  # How many videos the "Recommended for you" strip shows on the subscriptions
+  # page.
+  RECOMMENDED_VIDEOS = 8
+
   def self.view_all_playlists_redirect(env)
     env.redirect "/feed/playlists"
   end
@@ -42,9 +46,30 @@ module Invidious::Routes::Feeds
     end
   end
 
+  def self.recommended(env)
+    preferences = env.get("preferences").as(Preferences)
+    locale = preferences.locale
+    user = env.get?("user").try &.as(User)
+    region = preferences.region
+
+    begin
+      trending = fetch_recommended_feed(user, region)
+    rescue ex
+      return error_template(500, ex)
+    end
+
+    if user.try(&.preferences.hide_shorts)
+      trending.reject! { |video| Invidious::FeedRanker.short_video?(video) }
+    end
+
+    plid = nil
+    templated "feeds/recommended"
+  end
+
   def self.trending(env)
     preferences = env.get("preferences").as(Preferences)
     locale = preferences.locale
+    user = env.get? "user"
 
     trending_type = env.params.query["type"]?
     trending_type ||= "Default"
@@ -53,9 +78,22 @@ module Invidious::Routes::Feeds
     region ||= preferences.region
 
     begin
-      trending, plid = fetch_trending(trending_type, region, locale)
+      trending, plid = fetch_trending(trending_type, region, locale, user.try &.as(User))
     rescue ex
       return error_template(500, ex)
+    end
+
+    # Finished videos stay out of Trending, Gaming, and Livestreams too, so
+    # marking one watched is not undone by opening another feed.
+    if viewer = user.try &.as(User)
+      finished = viewer.preferences.finished_ids
+      unless finished.empty?
+        trending.reject! { |item| item.is_a?(SearchVideo) && finished[item.id]? }
+      end
+
+      if viewer.preferences.hide_shorts
+        trending.reject! { |item| item.is_a?(SearchVideo) && Invidious::FeedRanker.short_video?(item) }
+      end
     end
 
     templated "feeds/trending"
@@ -91,7 +129,26 @@ module Invidious::Routes::Feeds
     page = env.params.query["page"]?.try &.to_i?
     page ||= 1
 
-    videos, notifications = get_subscription_feed(user, max_results, page)
+    videos, notifications, hidden_count, personalised = get_subscription_feed(
+      user, max_results, page,
+      user.preferences.filter_ai_slop, user.preferences.personalized_feed
+    )
+
+    env.set "hidden_slop_count", hidden_count
+    env.set "personalised", personalised
+
+    # With more than five subscriptions this strip is videos similar to those
+    # subscriptions. Fewer than that, and there is nothing to recommend from.
+    recommendations = begin
+      fetch_recommended_videos(user, Time.utc.to_unix.to_i % 997, RECOMMENDED_VIDEOS)
+    rescue ex
+      LOGGER.warn("fetch_recommended_videos: #{ex.message}")
+      [] of SearchVideo
+    end
+
+    if user.preferences.hide_shorts
+      recommendations.reject! { |video| Invidious::FeedRanker.short_video?(video) }
+    end
 
     if CONFIG.enable_user_notifications
       # "updated" here is used for delivering new notifications, so if
@@ -133,6 +190,8 @@ module Invidious::Routes::Feeds
       watched = user.watched.reverse[(page - 1) * max_results, max_results]
     end
     watched ||= [] of String
+    history_items = history_videos(watched)
+    env.set "history_page", true
 
     # Used for pagination links
     base_url = "/feed/history"
@@ -250,7 +309,10 @@ module Invidious::Routes::Feeds
 
     params = HTTP::Params.parse(env.params.query["params"]? || "")
 
-    videos, notifications = get_subscription_feed(user, max_results, page)
+    videos, notifications, _hidden_count, _personalised = get_subscription_feed(
+      user, max_results, page,
+      user.preferences.filter_ai_slop, user.preferences.personalized_feed
+    )
 
     XML.build(indent: "  ", encoding: "UTF-8") do |xml|
       xml.element("feed", "xmlns:yt": "http://www.youtube.com/xml/schemas/2015",

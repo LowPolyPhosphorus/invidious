@@ -197,4 +197,101 @@ addEventListener('load', function (e) {
     }
 });
 
-document.getElementById("try-reddit-comments-link").onclick = swap_comments;
+const try_reddit_link = document.getElementById("try-reddit-comments-link");
+if (try_reddit_link) {
+    try_reddit_link.onclick = swap_comments;
+}
+
+(function () {
+    var root = document.querySelector('.watch-share');
+    var button = document.getElementById('watch-share-button');
+    var popup = document.getElementById('watch-share-popup');
+    var linkInput = document.getElementById('share-link');
+    var embedInput = document.getElementById('share-embed');
+    if (!root || !button || !popup || !linkInput || !embedInput) return;
+
+    var source = 'invidious';
+    var copiedLabel = button.getAttribute('data-copied') || 'Copied';
+
+    function hrefOf(id) {
+        var el = document.getElementById(id);
+        return el ? el.href : '';
+    }
+
+    function sync() {
+        if (source === 'youtube') {
+            linkInput.value = hrefOf('link-yt-watch');
+            embedInput.value = hrefOf('link-yt-embed');
+        } else {
+            var page = new URL(window.location.href);
+            page.hash = '';
+            linkInput.value = page.toString();
+            embedInput.value = hrefOf('link-iv-embed');
+        }
+    }
+
+    function setSource(next) {
+        source = next;
+        Array.prototype.forEach.call(root.querySelectorAll('[data-share-source]'), function (el) {
+            el.setAttribute('aria-pressed', el.getAttribute('data-share-source') === source ? 'true' : 'false');
+        });
+        sync();
+    }
+
+    function copyText(input, copyButton) {
+        var previous = copyButton.textContent;
+        function done() {
+            copyButton.textContent = copiedLabel;
+            setTimeout(function () { copyButton.textContent = previous; }, 1200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).then(done, function () {
+                input.focus();
+                input.select();
+                document.execCommand('copy');
+                done();
+            });
+        } else {
+            input.focus();
+            input.select();
+            document.execCommand('copy');
+            done();
+        }
+    }
+
+    button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        var willOpen = popup.hidden;
+        popup.hidden = !willOpen;
+        button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) sync();
+    });
+
+    Array.prototype.forEach.call(root.querySelectorAll('[data-share-source]'), function (el) {
+        el.addEventListener('click', function () {
+            setSource(el.getAttribute('data-share-source'));
+        });
+    });
+
+    document.getElementById('share-copy-link').addEventListener('click', function () {
+        copyText(linkInput, this);
+    });
+    document.getElementById('share-copy-embed').addEventListener('click', function () {
+        copyText(embedInput, this);
+    });
+
+    document.addEventListener('click', function (event) {
+        if (popup.hidden || root.contains(event.target)) return;
+        popup.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+    });
+
+    var video = document.getElementById('player');
+    if (video) {
+        video.addEventListener('timeupdate', function () {
+            if (!popup.hidden) sync();
+        });
+    }
+
+    setSource('invidious');
+})();

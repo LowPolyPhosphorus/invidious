@@ -149,6 +149,29 @@ module Invidious::Routes::PreferencesRoute
     search_privacy ||= "off"
     search_privacy = search_privacy == "on"
 
+    personalized_feed = env.params.body["personalized_feed"]?.try &.as(String)
+    personalized_feed ||= "off"
+    personalized_feed = personalized_feed == "on"
+
+    filter_ai_slop = env.params.body["filter_ai_slop"]?.try &.as(String)
+    filter_ai_slop ||= "off"
+    filter_ai_slop = filter_ai_slop == "on"
+
+    hide_shorts = env.params.body["hide_shorts"]?.try &.as(String)
+    hide_shorts ||= "off"
+    hide_shorts = hide_shorts == "on"
+
+    recommend_subscriptions = env.params.body["recommend_subscriptions"]?.try &.as(String)
+    recommend_subscriptions ||= "off"
+    recommend_subscriptions = recommend_subscriptions == "on"
+
+    # Muted channels, AI flags, and resume points are managed outside this form.
+    # The form rebuilds the preferences object from the fields it knows about,
+    # so these have to be copied or saving preferences would clear them.
+    current_preferences = env.get("preferences").as(Preferences)
+    muted_channels = current_preferences.muted_channels
+    ai_flagged_videos = current_preferences.ai_flagged_videos
+
     # Convert to JSON and back again to take advantage of converters used for compatibility
     preferences = Preferences.from_json({
       annotations:                 annotations,
@@ -187,7 +210,15 @@ module Invidious::Routes::PreferencesRoute
       save_player_pos:             save_player_pos,
       default_playlist:            default_playlist,
       search_privacy:              search_privacy,
+      personalized_feed:           personalized_feed,
+      filter_ai_slop:               filter_ai_slop,
+      hide_shorts:                 hide_shorts,
+      muted_channels:               muted_channels,
+      ai_flagged_videos:            ai_flagged_videos,
+      recommend_subscriptions:      recommend_subscriptions,
     }.to_json)
+
+    preferences.playback = current_preferences.playback
 
     if user = env.get? "user"
       user = user.as(User)

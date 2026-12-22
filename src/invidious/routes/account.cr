@@ -182,6 +182,9 @@ module Invidious::Routes::Account
     end
 
     Invidious::Database::Users.clear_watch_history(user)
+    user.watched.clear
+    user.preferences.playback.clear
+    Invidious::Database::Users.update_preferences(user)
     env.redirect referer
   end
 

@@ -11,6 +11,12 @@
 # direnv directory used for the Nix Flake.
 .direnv
 
+# Personal feed roster: the hand-picked list of creators the trending feed and
+# the "related creators" recommendations are built from. It is personal data,
+# so it stays local and is never committed.
+# See the header of the file itself for the format.
+/curated-creators.txt
+
 # Invidious object file that gets generated when compiling
 # Invidious with `--cross-compile` argument
 # Example: `crystal build src/invidious.cr --cross-compile`

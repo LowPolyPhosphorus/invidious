@@ -15,6 +15,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 require "digest/md5"
+require "digest/sha256"
 require "file_utils"
 
 # Require kemal, then our own overrides
@@ -97,9 +98,35 @@ CURRENT_VERSION = {{ "#{`git log -1 --format=%ci | awk '{print $1}' | sed s/-/./
 CURRENT_TAG     = {{ "#{`git tag --points-at HEAD`.strip}" }}
 
 # This is used to determine the `?v=` on the end of file URLs (for cache busting). We
-# only need to expire modified assets, so we can use this to find the last commit that changes
-# any assets
-ASSET_COMMIT = {{ "#{`git rev-list HEAD --max-count=1 --abbrev-commit -- assets`.strip}" }}
+# only need to expire modified assets, so we hash the contents of the assets directory.
+#
+# This deliberately does not use `git rev-list HEAD -- assets`: that keeps returning the
+# hash of the last *committed* asset change, so editing assets in the working tree leaves
+# every `?v=` token unchanged and browsers keep serving stale CSS/JS.
+ASSET_COMMIT = begin
+  assets_root = "assets"
+
+  if exe = Process.executable_path
+    candidate = File.join(File.dirname(exe), "assets")
+    assets_root = candidate if File.directory?(candidate)
+  end
+
+  digest = Digest::SHA256.new
+  files = Dir.glob(File.join(assets_root, "**", "*")).select { |path| File.file?(path) }.sort
+
+  if files.empty?
+    # Nothing to hash: fall back to the boot time so clients still refetch instead
+    # of reusing one token forever.
+    digest.update(Time.utc.to_s)
+  else
+    files.each do |path|
+      digest.update(path)
+      digest.update(File.read(path))
+    end
+  end
+
+  digest.hexfinal[0, 8]
+end
 
 SOFTWARE = {
   "name"    => "invidious",

@@ -2,11 +2,27 @@
 <title><%= I18n.translate(locale, "Subscription manager") %> - Invidious</title>
 <% end %>
 
+<%
+  user = env.get("user").as(Invidious::User)
+  all_subscription_ids = user.subscriptions
+
+  # Build a map of cached channels for quick lookup (like sidebar does)
+  cached_channels = {} of String => InvidiousChannel
+  begin
+    cached = Invidious::Database::Channels.select(all_subscription_ids)
+    cached.each do |ch|
+      cached_channels[ch.id] = ch
+    end
+  rescue
+    # If DB query fails, continue with empty cache
+  end
+%>
+
 <div class="pure-g h-box">
     <div class="pure-u-1-3">
         <h3>
             <a href="/feed/subscriptions">
-                <%= I18n.translate_count(locale, "generic_subscriptions_count", subscriptions.size, I18n::NumberFormatting::HtmlSpan) %>
+                <%= I18n.translate_count(locale, "generic_subscriptions_count", all_subscription_ids.size, I18n::NumberFormatting::HtmlSpan) %>
             </a>
         </h3>
     </div>
@@ -26,26 +42,30 @@
     </div>
 </div>
 
-<% subscriptions.each do |channel| %>
+<% all_subscription_ids.each do |ucid| %>
+    <%
+      channel = cached_channels[ucid]?
+      display_name = channel.try(&.author) || "Channel #{ucid[2..9] || ucid}"
+    %>
     <div class="h-box">
-        <div class="pure-g<% if channel.deleted %> deleted <% end %>">
+        <div class="pure-g">
             <div class="pure-u-2-5">
                 <h3 style="padding-left:0.5em">
-                    <a href="/channel/<%= channel.id %>"><%= HTML.escape(channel.author) %></a>
+                    <a href="/channel/<%= ucid %>"><%= HTML.escape(display_name) %></a>
                 </h3>
             </div>
             <div class="pure-u-2-5"></div>
             <div class="pure-u-1-5" style="text-align:right">
                 <h3 style="padding-right:0.5em">
-                    <form data-onsubmit="return_false" action="/subscription_ajax?action=remove_subscriptions&c=<%= channel.id %>&referer=<%= env.get("current_page") %>" method="post">
+                    <form data-onsubmit="return_false" action="/subscription_ajax?action=remove_subscriptions&c=<%= ucid %>&referer=<%= env.get("current_page") %>" method="post">
                         <input type="hidden" name="csrf_token" value="<%= HTML.escape(env.get?("csrf_token").try &.as(String) || "") %>">
-                        <input style="all:unset" type="submit" data-onclick="remove_subscription" data-ucid="<%= channel.id %>" value="<%= I18n.translate(locale, "unsubscribe") %>">
+                        <input style="all:unset" type="submit" data-onclick="remove_subscription" data-ucid="<%= ucid %>" value="<%= I18n.translate(locale, "unsubscribe") %>">
                     </form>
                 </h3>
             </div>
         </div>
 
-        <% if subscriptions[-1].author != channel.author %>
+        <% if all_subscription_ids[-1] != ucid %>
             <hr>
         <% end %>
     </div>

@@ -61,8 +61,17 @@ module Invidious::Routes::Watch
     end
     env.params.query.delete_all("iv_load_policy")
 
-    if watched && preferences.watch_history
-      Invidious::Database::Users.mark_watched(user.as(User), id)
+    if viewer = user
+      if preferences.watch_history
+        begin
+          Invidious::Database::Users.mark_watched(viewer, id)
+          viewer.watched.delete(id)
+          viewer.watched << id
+          record_watch_snapshot(video)
+        rescue ex
+          LOGGER.warn("watch history: #{id} #{ex.message}")
+        end
+      end
     end
 
     if CONFIG.enable_user_notifications && notifications && notifications.includes? id
@@ -193,6 +202,10 @@ module Invidious::Routes::Watch
       invidious_companion = CONFIG.invidious_companion.sample
     end
 
+    # The layout reads this onto <html class="watch-boot">. An inline script
+    # cannot do it: script-src is 'self', so the watch page never received the
+    # class and the sidebar kept pushing the player aside.
+    env.set("watch_page", "1")
     templated "watch"
   end
 
@@ -246,9 +259,38 @@ module Invidious::Routes::Watch
 
     case action = env.params.query["action"]?
     when "mark_watched"
+      # Explicit. Recorded even when passive watch history is off, and treated
+      # as finished so it leaves the recommended feeds.
       Invidious::Database::Users.mark_watched(user, id)
+      user.watched.delete(id)
+      user.watched << id
+      user.preferences.remember_playback(id, 0, 0, done: true)
+      Invidious::Database::Users.update_preferences(user)
     when "mark_unwatched"
       Invidious::Database::Users.mark_unwatched(user, id)
+      user.watched.delete(id)
+      if user.preferences.playback.delete(id)
+        Invidious::Database::Users.update_preferences(user)
+      end
+    when "save_progress"
+      unless user.preferences.save_player_pos
+        return error_json(403, "Playback position is turned off")
+      end
+
+      position_text = env.params.body["position"]?.try &.as(String)
+      length_text = env.params.body["length"]?.try &.as(String)
+      position = position_text.try(&.to_i?) || 0
+      length = length_text.try(&.to_i?) || 0
+      position = 0 if position < 0
+      length = 0 if length < 0
+
+      user.preferences.remember_playback(id, position, length)
+      if user.preferences.watch_history
+        Invidious::Database::Users.mark_watched(user, id)
+        user.watched.delete(id)
+        user.watched << id
+      end
+      Invidious::Database::Users.update_preferences(user)
     else
       return error_json(400, "Unsupported action #{action}")
     end

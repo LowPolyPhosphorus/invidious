@@ -23,23 +23,17 @@ module Invidious::Frontend::ChannelPage
 
         tab_name = tab.to_s.downcase
 
-        if channel.tabs.includes? tab_name
-          str << %(<div class="pure-u-1 pure-md-1-3">\n)
+        next unless channel.tabs.includes? tab_name
 
-          if tab == selected_tab
-            str << "\t<b>"
-            str << I18n.translate(locale, "channel_tab_#{tab_name}_label")
-            str << "</b>\n"
-          else
-            # Video tab doesn't have the last path component
-            url = tab.videos? ? base_url : "#{base_url}/#{tab_name}"
+        label = I18n.translate(locale, "channel_tab_#{tab_name}_label")
 
-            str << %(\t<a href=") << url << %(">)
-            str << I18n.translate(locale, "channel_tab_#{tab_name}_label")
-            str << "</a>\n"
-          end
+        if tab == selected_tab
+          str << %(<a class="channel-tab selected" aria-current="page">) << label << "</a>"
+        else
+          # Video tab doesn't have the last path component
+          url = tab.videos? ? base_url : "#{base_url}/#{tab_name}"
 
-          str << "</div>"
+          str << %(<a class="channel-tab" href=") << url << %(">) << label << "</a>"
         end
       end
     end

@@ -124,10 +124,13 @@ def get_batch_channels(channels)
       spawn do
         begin
           get_channel(ucid)
-          finished_channel.send(ucid)
         rescue ex
-          finished_channel.send(nil)
+          # Fetching the channel metadata is only meant to warm the cache.
+          # Rate limiting or a transient error must not silently drop a
+          # subscription, so keep the ID regardless of the result.
+          LOGGER.warn("get_batch_channels: could not fetch #{ucid}: #{ex.message}")
         ensure
+          finished_channel.send(ucid)
           active_channel.send(nil)
         end
       end

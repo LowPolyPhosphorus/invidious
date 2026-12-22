@@ -59,6 +59,95 @@ struct Preferences
   property default_playlist : String? = nil
   property search_privacy : Bool = CONFIG.default_user_preferences.search_privacy
 
+  # Rank the subscription feed against watch history instead of purely by date.
+  property personalized_feed : Bool = CONFIG.default_user_preferences.personalized_feed
+
+  # Hide videos that look machine-generated from the feeds.
+  property filter_ai_slop : Bool = CONFIG.default_user_preferences.filter_ai_slop
+
+  # Hide Shorts from the feeds.
+  property hide_shorts : Bool = CONFIG.default_user_preferences.hide_shorts
+
+  # Channels this viewer has told the feed to stop recommending, from the
+  # card menu's "Don't recommend this creator".
+  @[JSON::Field(converter: Preferences::StringToArray)]
+  @[YAML::Field(converter: Preferences::StringToArray)]
+  property muted_channels : Array(String) = [] of String
+
+  # Videos this viewer has personally marked as AI-generated, from the card
+  # menu's "Mark as AI". Bounded by `MAX_FLAGGED_VIDEOS` when appended to.
+  @[JSON::Field(converter: Preferences::StringToArray)]
+  @[YAML::Field(converter: Preferences::StringToArray)]
+  property ai_flagged_videos : Array(String) = [] of String
+
+  # The recommended home feed is built from subscriptions when this is on.
+  # Off, that feed uses the weekly popular chart instead.
+  property recommend_subscriptions : Bool = CONFIG.default_user_preferences.recommend_subscriptions
+
+  # Playback position, keyed by video id. Written by the player and by
+  # "Mark as watched", not by the preferences form.
+  property playback : Hash(String, PlaybackPoint) = {} of String => PlaybackPoint
+
+  # Keeps the flagged-video list from growing without bound. Old flags are
+  # dropped from the front, which is the right end to lose: the most recent
+  # ones are the ones still being served.
+  MAX_FLAGGED_VIDEOS = 500
+
+  # Resume points older than this are dropped first.
+  MAX_PLAYBACK = 400
+
+  # A video this far through, or explicitly marked watched, leaves the
+  # recommended feeds. Anything short of this can still be suggested.
+  COMPLETION_RATIO_NUM = 9
+  COMPLETION_RATIO_DEN = 10
+
+  def playback_finished?(id : String) : Bool
+    point = playback[id]?
+    return false unless point
+
+    point_finished?(point)
+  end
+
+  def finished_ids : Hash(String, Bool)
+    done = {} of String => Bool
+    playback.each do |id, point|
+      done[id] = true if point_finished?(point)
+    end
+    done
+  end
+
+  def remember_playback(id : String, position : Int32, duration : Int32, *, done : Bool = false)
+    return if id.empty?
+
+    position = 0 if position < 0
+    duration = 0 if duration < 0
+    position = duration if duration > 0 && position > duration
+
+    point = PlaybackPoint.new({
+      position: position,
+      duration: duration,
+      done:     done || (duration > 0 && position >= (duration * COMPLETION_RATIO_NUM) // COMPLETION_RATIO_DEN),
+      updated:  Time.utc.to_unix,
+    })
+    playback[id] = point
+
+    return if playback.size <= MAX_PLAYBACK
+
+    oldest_id = ""
+    oldest_at = Int64::MAX
+    playback.each do |key, value|
+      if value.updated < oldest_at
+        oldest_at = value.updated
+        oldest_id = key
+      end
+    end
+    playback.delete(oldest_id) unless oldest_id.empty?
+  end
+
+  private def point_finished?(point : PlaybackPoint) : Bool
+    point.done || (point.duration > 0 && point.position >= (point.duration * COMPLETION_RATIO_NUM) // COMPLETION_RATIO_DEN)
+  end
+
   module BoolToString
     def self.to_json(value : String, json : JSON::Builder)
       json.string value

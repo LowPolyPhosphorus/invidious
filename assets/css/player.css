@@ -200,7 +200,7 @@ ul.vjs-menu-content::-webkit-scrollbar {
 /* Big "Play" Button */
 .video-js .vjs-big-play-button {
   background-color: rgba(255, 0, 0, 0.85) !important;
-  border-radius: 20px !important;
+  border-radius: 8px !important;
   border: none !important;
   color: #ffffff !important;
   transition: transform 0.2s ease, background-color 0.2s ease !important;
@@ -229,7 +229,7 @@ ul.vjs-menu-content::-webkit-scrollbar {
 }
 
 .player-dimensions.vjs-fluid {
-  padding-top: 82vh;
+  padding-top: 50%;
 }
 
 video.video-js {
@@ -243,7 +243,7 @@ video.video-js {
   padding-right: 0;
   margin-left: 1em;
   margin-right: 1em;
-  padding-bottom: 82vh;
+  padding-bottom: 50%;
   height: 0;
 }
 

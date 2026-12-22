@@ -1,11 +1,44 @@
+<%
+    current_full = URI.decode(env.get("current_page").as(String))
+    parts = current_full.split("?", 2)
+    current_path = parts[0]
+    trending_type = ""
+    if parts.size == 2
+        trending_type = (HTTP::Params.parse(parts[1])["type"]? || "").downcase
+    end
+
+    chips = [
+        {"Recommended", "/feed/recommended"},
+        {"Trending", "/feed/trending"},
+        {"Livestreams", "/feed/trending?type=Livestreams"},
+        {"Gaming", "/feed/trending?type=Gaming"},
+    ]
+    if env.get?("user")
+        chips << {"Subscriptions", "/feed/subscriptions"}
+        chips << {"Playlists", "/feed/playlists"}
+    end
+%>
 <div class="feed-menu">
-    <% feed_menu = env.get("preferences").as(Preferences).feed_menu.dup %>
-    <% if !env.get?("user") %>
-        <% feed_menu.reject! {|item| {"Subscriptions", "Playlists"}.includes? item} %>
-    <% end %>
-    <% feed_menu.each do |feed| %>
-        <a href="/feed/<%= feed.downcase %>" class="feed-menu-item pure-menu-heading">
-            <%= I18n.translate(locale, feed) %>
+    <% chips.each do |chip| %>
+        <% label = chip[0] %>
+        <% href = chip[1] %>
+        <%
+            active = false
+            case label
+            when "Recommended"
+                active = current_path == "/feed/recommended"
+            when "Livestreams"
+                active = current_path == "/feed/trending" && trending_type == "livestreams"
+            when "Gaming"
+                active = current_path == "/feed/trending" && trending_type == "gaming"
+            when "Trending"
+                active = current_path == "/feed/trending" && trending_type != "livestreams" && trending_type != "gaming"
+            else
+                active = current_path == href
+            end
+        %>
+        <a href="<%= href %>" class="feed-menu-item pure-menu-heading<%= active ? " active" : "" %>">
+            <%= I18n.translate(locale, label) %>
         </a>
     <% end %>
 </div>

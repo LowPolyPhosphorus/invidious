@@ -88,6 +88,8 @@ module Invidious::Routes::API::V1::Authenticated
     end
 
     Invidious::Database::Users.mark_watched(user, id)
+    user.preferences.remember_playback(id, 0, 0, done: true)
+    Invidious::Database::Users.update_preferences(user)
     env.response.status_code = 204
   end
 
@@ -104,6 +106,8 @@ module Invidious::Routes::API::V1::Authenticated
     end
 
     Invidious::Database::Users.mark_unwatched(user, video_id)
+    user.preferences.playback.delete(video_id)
+    Invidious::Database::Users.update_preferences(user)
     env.response.status_code = 204
   end
 
@@ -111,6 +115,9 @@ module Invidious::Routes::API::V1::Authenticated
     user = env.get("user").as(User)
 
     Invidious::Database::Users.clear_watch_history(user)
+    user.watched.clear
+    user.preferences.playback.clear
+    Invidious::Database::Users.update_preferences(user)
     env.response.status_code = 204
   end
 
@@ -127,7 +134,10 @@ module Invidious::Routes::API::V1::Authenticated
     page = env.params.query["page"]?.try &.to_i?
     page ||= 1
 
-    videos, notifications = get_subscription_feed(user, max_results, page)
+    videos, notifications, _hidden_count, _personalised = get_subscription_feed(
+      user, max_results, page,
+      user.preferences.filter_ai_slop, user.preferences.personalized_feed
+    )
 
     JSON.build do |json|
       json.object do
