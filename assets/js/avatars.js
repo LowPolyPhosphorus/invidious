@@ -65,7 +65,13 @@
                         }));
                     } catch (e) { /* private mode */ }
                 })
-                .catch(function () { /* keep the letter */ });
+                .catch(function () {
+                    // Remember the failure for this tab so a removed channel
+                    // is not requested again on every card and page load.
+                    try {
+                        sessionStorage.setItem(key, JSON.stringify({ author: '', thumbnail: '' }));
+                    } catch (e) { /* private mode */ }
+                });
         });
     }
 
